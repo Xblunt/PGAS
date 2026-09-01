@@ -19,9 +19,11 @@ export const useToast = () => {
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<ToastData[]>([]);
+  const counterRef = React.useRef(0);
 
   const showToast = useCallback((message: string, type: "success" | "error", duration?: number) => {
-    const id = Date.now().toString();
+    counterRef.current += 1;
+    const id = `${Date.now()}-${counterRef.current}`;
     setToasts((prev) => [...prev, { id, message, type, duration }]);
   }, []);
 

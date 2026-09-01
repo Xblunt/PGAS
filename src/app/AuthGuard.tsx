@@ -2,16 +2,18 @@
 
 import { useEffect, ReactNode, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
+import { observer } from "mobx-react-lite";
 import { useStores } from "@/hooks/useStores";
 import { AuthService } from "@/services";
 import Loader from "@/components/loader";
 import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, ROOT } from "@/services/axios/ApiClient";
+import { isTokenExpired } from "@/utils/jwt";
 
 interface Props {
   children: ReactNode;
 }
 
-const AuthGuard: React.FC<Props> = ({ children }) => {
+const AuthGuard: React.FC<Props> = observer(({ children }) => {
   const router = useRouter();
   const pathname = usePathname();
   const { authStore } = useStores();
@@ -19,10 +21,15 @@ const AuthGuard: React.FC<Props> = ({ children }) => {
   const [isChecking, setIsChecking] = useState<boolean>(true);
 
   useEffect(() => {
+    let cancelled = false;
+
     const checkAuth = async () => {
-      const accessToken = authStore.token || localStorage.getItem(ACCESS_TOKEN_KEY);
-      const refreshToken = authStore.refreshToken || localStorage.getItem(REFRESH_TOKEN_KEY);
-      const isRoot = localStorage.getItem(ROOT) === "true";
+      const rawAccessToken = authStore.token || localStorage.getItem(ACCESS_TOKEN_KEY) || "";
+      const refreshToken = authStore.refreshToken || localStorage.getItem(REFRESH_TOKEN_KEY) || "";
+      const isRoot = authStore.isAdmin || localStorage.getItem(ROOT) === "true";
+
+      // истёкший access-токен считаем отсутствующим — дальше отработает refresh
+      const accessToken = rawAccessToken && !isTokenExpired(rawAccessToken) ? rawAccessToken : "";
 
       if (pathname === "/auth") {
         if (accessToken) {
@@ -30,7 +37,7 @@ const AuthGuard: React.FC<Props> = ({ children }) => {
           router.replace(targetRoute);
           return;
         }
-        setIsChecking(false);
+        if (!cancelled) setIsChecking(false);
         return;
       }
 
@@ -44,11 +51,10 @@ const AuthGuard: React.FC<Props> = ({ children }) => {
       if (refreshToken && !accessToken) {
         try {
           await authService.refreshTokens();
-          setTimeout(() => checkAuth(), 0);
+          if (!cancelled) setTimeout(() => checkAuth(), 0);
           return;
         } catch (error) {
-          authStore.setToken();
-          authStore.setRefreshToken();
+          authStore.logout();
           router.replace("/auth");
           return;
         }
@@ -59,22 +65,16 @@ const AuthGuard: React.FC<Props> = ({ children }) => {
         const allowedUserPaths = ["/user", "/profile"];
 
         if (isRoot) {
-          const isAllowedRootPath = allowedRootPaths.some(path => pathname.startsWith(path));
-          
+          const isAllowedRootPath = allowedRootPaths.some((path) => pathname.startsWith(path));
+
           if (!isAllowedRootPath) {
             router.replace("/admin/rating");
             return;
           }
-        } 
-        else {
-          const isAllowedUserPath = allowedUserPaths.some(path => pathname.startsWith(path));
-          
+        } else {
+          const isAllowedUserPath = allowedUserPaths.some((path) => pathname.startsWith(path));
+
           if (!isAllowedUserPath) {
-            router.replace("/user");
-            return;
-          }
-          
-          if (pathname.startsWith("/admin")) {
             router.replace("/user");
             return;
           }
@@ -87,17 +87,28 @@ const AuthGuard: React.FC<Props> = ({ children }) => {
         return;
       }
 
-      setIsChecking(false);
+      if (!cancelled) setIsChecking(false);
     };
 
     checkAuth();
-  }, [authStore.token, authStore.refreshToken, router, pathname]);
+
+    // периодическая проверка: истёкший токен без активности пользователя
+    // тоже должен приводить к выходу / обновлению
+    const interval = setInterval(() => {
+      if (!cancelled) checkAuth();
+    }, 60_000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [authStore.token, authStore.refreshToken, authStore.isAdmin, router, pathname]);
 
   if (isChecking) {
     return <Loader />;
   }
 
   return <>{children}</>;
-};
+});
 
 export default AuthGuard;

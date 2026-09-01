@@ -1,7 +1,7 @@
 import { makeAutoObservable } from "mobx";
 import type RootStore from "./root.store";
 import { ROOT, ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, USER_DATA } from "@/services/axios/ApiClient";
-import { decodeJwtPayload, decodeUserName } from "@/utils/jwt";
+import { getIsAdminFromToken, getUserNameFromToken, isTokenExpired } from "@/utils/jwt";
 
 class AuthStore {
   private _rootStore: RootStore;
@@ -9,10 +9,13 @@ class AuthStore {
   private _token: string = "";
   private _refreshToken: string = "";
   private _isLoading: boolean = false;
+  private _isAdmin: boolean = false;
+  private _userName: string = "";
 
   constructor(rootStore: RootStore) {
     this._rootStore = rootStore;
     makeAutoObservable(this);
+    this.hydrateFromStorage();
   }
 
   get token() {
@@ -27,10 +30,30 @@ class AuthStore {
     return this._isLoading;
   }
 
+  get isAdmin() {
+    return this._isAdmin;
+  }
+
+  get userName() {
+    return this._userName;
+  }
 
   get isAuthenticated() {
-    return Boolean(this._token);
+    return Boolean(this._token) && !isTokenExpired(this._token);
   }
+
+  /** access-токен есть, но уже истёк — нужно обновлять через refresh */
+  get isAccessExpired() {
+    return Boolean(this._token) && isTokenExpired(this._token);
+  }
+
+  hydrateFromStorage = () => {
+    if (typeof window === "undefined") return;
+    this._token = localStorage.getItem(ACCESS_TOKEN_KEY) || "";
+    this._refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY) || "";
+    this._isAdmin = localStorage.getItem(ROOT) === "true";
+    this._userName = localStorage.getItem(USER_DATA) || "";
+  };
 
   setLoading = (loading: boolean) => {
     this._isLoading = loading;
@@ -59,15 +82,18 @@ class AuthStore {
   };
 
   setUserDataToken = (data?: string) => {
+    this._userName = data || "";
     if (typeof window !== "undefined") {
-      if(data) localStorage.setItem(USER_DATA, data);
+      if (data) localStorage.setItem(USER_DATA, data);
+      else localStorage.removeItem(USER_DATA);
     }
   };
 
   setIsAdmin = (data?: boolean) => {
+    this._isAdmin = Boolean(data);
     if (typeof window !== "undefined") {
       if (data !== undefined) {
-        localStorage.setItem(ROOT, String(data));
+        localStorage.setItem(ROOT, String(Boolean(data)));
       }
     }
   };
@@ -75,20 +101,24 @@ class AuthStore {
   setTokens = (accessToken: string, refreshToken: string) => {
     this.setToken(accessToken);
     this.setRefreshToken(refreshToken);
-    const payload = decodeJwtPayload(accessToken)
-    const decodedName = decodeUserName(payload.user.name);
-    this.setUserDataToken(decodedName);
-    this.setIsAdmin(payload.is_admin);
+    // decodeJwtPayload может вернуть null / токен без claim `user` —
+    // не роняем весь флоу логина/refresh из-за этого.
+    this.setUserDataToken(getUserNameFromToken(accessToken));
+    this.setIsAdmin(getIsAdminFromToken(accessToken));
   };
 
   clearStore = () => {
     this._token = "";
     this._refreshToken = "";
     this._isLoading = false;
+    this._isAdmin = false;
+    this._userName = "";
 
     if (typeof window !== "undefined") {
       localStorage.removeItem(ACCESS_TOKEN_KEY);
       localStorage.removeItem(REFRESH_TOKEN_KEY);
+      localStorage.removeItem(ROOT);
+      localStorage.removeItem(USER_DATA);
     }
   };
 

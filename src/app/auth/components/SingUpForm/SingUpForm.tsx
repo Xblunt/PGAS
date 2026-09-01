@@ -106,6 +106,7 @@ const SignUpForm: React.FC<SignUpFormProps> = (props) => {
                         placeholder="dd.mm.yyyy"
                         fullWidth
                         mask="date"
+                        disallowFuture
                         required
                     />
 

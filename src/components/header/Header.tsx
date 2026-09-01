@@ -43,7 +43,6 @@ import DefaultButton from "../buttons/DefaultButton";
 import { usePathname, useRouter } from "next/navigation";
 import { ButtonSize, ButtonVariant } from "@/models/types";
 import { useStores } from "@/hooks/useStores";
-import { ROOT, USER_DATA } from "@/services/axios/ApiClient";
 
 const profileIcon = `
 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -64,36 +63,20 @@ const Header: React.FC = observer(() => {
   const { authStore } = useStores();
   const [isDropdownOpen, setIsDropdownOpen] = useState<boolean>(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
-  const [root, setRoot] = useState<boolean>(false);
-  const [username, setUsername] = useState<string | null>(null);
   const pathname = usePathname();
   const router = useRouter();
   const dropdownRef = useRef<HTMLDivElement>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
 
+  const root = authStore.isAdmin;
+  const username = authStore.userName || null;
+
   useEffect(() => {
-    const checkUser = () => {
-      const isRoot = localStorage.getItem(ROOT) === "true";
-      setRoot(isRoot);
-      const userDataString = localStorage.getItem(USER_DATA);
-      setUsername(userDataString);
-    };
-
-    checkUser();
-
-    const handleStorageChange = () => {
-      checkUser();
-    };
-
+    // синхронизация между вкладками (логин/логаут в другой вкладке)
+    const handleStorageChange = () => authStore.hydrateFromStorage();
     window.addEventListener("storage", handleStorageChange);
-    
-    const interval = setInterval(checkUser, 1000);
-
-    return () => {
-      window.removeEventListener("storage", handleStorageChange);
-      clearInterval(interval);
-    };
-  }, []);
+    return () => window.removeEventListener("storage", handleStorageChange);
+  }, [authStore]);
 
   useEffect(() => {
     if (!isMobileMenuOpen) return;

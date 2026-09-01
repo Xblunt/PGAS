@@ -16,7 +16,8 @@ const WinnerQuantityForm: React.FC<Props> = (props) => {
     useEffect(() => {
         setLoading(true);
         raitingService.getWinnerQuantity()
-            .then((value: number) => setQuantity(value))
+            .then((value: number) => setQuantity(Math.max(0, Math.floor(Number(value) || 0))))
+            .catch(() => {})
             .finally(() => setLoading(false));
     }, [])
 
@@ -24,6 +25,7 @@ const WinnerQuantityForm: React.FC<Props> = (props) => {
         setLoading(true);
         raitingService.updateWinnerQuantity(quantity)
             .then(() => props.onClose())
+            .catch(() => {})
             .finally(() => setLoading(false));
     }
 
@@ -51,7 +53,8 @@ const WinnerQuantityForm: React.FC<Props> = (props) => {
                 <NumberInput
                     label="Количество победителей"
                     value={quantity}
-                    onChange={(value) => setQuantity(value)}
+                    onChange={(value) => setQuantity(Math.max(0, Math.floor(Number(value) || 0)))}
+                    min={0}
                     fullWidth
                 />
             </div>

@@ -20,16 +20,28 @@ const AdminRatingPage: React.FC = () => {
     const [offset, setOffset] = useState<number>(0);
     const [limit, stLimit] = useState<number>(20);
     const [searchValue, setSearchValue] = useState<string>('');
+    const [debouncedSearch, setDebouncedSearch] = useState<string>('');
     const [showArchived, setShowArchived] = useState<boolean>(false);
     const [onlyVerified, setOnlyVerified] = useState<boolean>(false);
-    
+
     const [activeUser, setActiveUser] = useState<User | null>(null);
     const [viewQuantityModal, setViewQuantityModal] = useState<boolean>(false);
     const [selectedAchievementUuid, setSelectedAchievementUuid] = useState<string | null>(null);
 
+    // дебаунс поля поиска, чтобы не дёргать /rating на каждое нажатие
     useEffect(() => {
-        getUsers(searchValue, showArchived, onlyVerified, limit, offset);
-    }, [searchValue, showArchived, onlyVerified, limit, offset])
+        const id = setTimeout(() => setDebouncedSearch(searchValue), 400);
+        return () => clearTimeout(id);
+    }, [searchValue]);
+
+    // при смене поиска/фильтров/лимита возвращаемся на первую страницу
+    useEffect(() => {
+        setOffset(0);
+    }, [debouncedSearch, showArchived, onlyVerified, limit]);
+
+    useEffect(() => {
+        getUsers(debouncedSearch, showArchived, onlyVerified, limit, offset);
+    }, [debouncedSearch, showArchived, onlyVerified, limit, offset])
 
     const getUsers = (search?: string, valid?: boolean, winners?: boolean, limit?: number, offset?: number) => {
         raitingService.getAllUsers(search, valid, winners, limit, offset);
@@ -42,7 +54,7 @@ const AdminRatingPage: React.FC = () => {
         
         actionPromise
             .then(() => {
-                getUsers(searchValue, showArchived, onlyVerified, limit, offset);
+                getUsers(debouncedSearch, showArchived, onlyVerified, limit, offset);
             })
     };
 
@@ -52,12 +64,12 @@ const AdminRatingPage: React.FC = () => {
 
     const handleCloseViewUserAchievement = () => {
         setActiveUser(null);
-        getUsers(searchValue, showArchived, onlyVerified, limit, offset);
+        getUsers(debouncedSearch, showArchived, onlyVerified, limit, offset);
     };
 
     const handleCloseWinnerQuantityModal = () => {
         setViewQuantityModal(false);
-        getUsers(searchValue, showArchived, onlyVerified, limit, offset);
+        getUsers(debouncedSearch, showArchived, onlyVerified, limit, offset);
     };
 
     const toolbarButtons: ButtonAction[] = [

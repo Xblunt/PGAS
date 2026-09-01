@@ -11,6 +11,12 @@ import Loader from "@/components/loader";
 import { useStores } from "@/hooks/useStores";
 import { observer } from "mobx-react-lite";
 import { ProfileService } from "@/services";
+import { isValidCalendarDate } from "@/utils/date";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// либо заполненная маска "+7 (999) 999-99-99", либо просто 11 цифр из бэка
+const isPhoneValid = (phone: string) =>
+  phone.length === 18 || phone.replace(/\D/g, "").length === 11;
 
 const emptyProfile: User = {
     name: "",
@@ -60,9 +66,9 @@ const ProfilePage: React.FC = () => {
         setSnapshot(merged);
 
         setValidFields({
-            email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(merged.email),
-            phone: merged.phone_number.length === 18,
-            date: merged.birth_date.length === 10,
+            email: EMAIL_RE.test(merged.email),
+            phone: isPhoneValid(merged.phone_number),
+            date: isValidCalendarDate(merged.birth_date, { disallowFuture: true }),
         });
     }, [profileStore.profile, isEditMode]);
 
@@ -109,15 +115,19 @@ const ProfilePage: React.FC = () => {
         setProfile(snapshot);
         setIsEditMode(false);
         setValidFields({
-            email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(snapshot.email),
-            phone: snapshot.phone_number.length === 18,
-            date: snapshot.birth_date.length === 10,
+            email: EMAIL_RE.test(snapshot.email),
+            phone: isPhoneValid(snapshot.phone_number),
+            date: isValidCalendarDate(snapshot.birth_date, { disallowFuture: true }),
         });
     };
 
     const handleSave = async () => {
-        await profileService.updateProfile(profile);
-        setIsEditMode(false);
+        try {
+            await profileService.updateProfile(profile);
+            setIsEditMode(false);
+        } catch {
+            // ошибка уже показана тостом в интерцепторе; остаёмся в режиме редактирования
+        }
     };
 
     const disabled = !isEditMode;
@@ -201,6 +211,7 @@ const ProfilePage: React.FC = () => {
                         placeholder="dd.mm.yyyy"
                         fullWidth
                         mask="date"
+                        disallowFuture
                         required
                         disabled={disabled}
                     />

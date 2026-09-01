@@ -372,6 +372,7 @@ const CreateAchievementForm: React.FC<CreateAchievementFormProps> = (props) => {
           placeholder="dd.mm.yyyy"
           fullWidth
           mask="date"
+          disallowFuture
           required
           error={achievementDateError}
         />

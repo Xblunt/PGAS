@@ -14,7 +14,6 @@ import { SingInForm, SingUpForm } from "./components";
 import { useRouter } from "next/navigation";
 import { useStores } from "@/hooks/useStores";
 import { AuthService } from "@/services";
-import { ROOT } from "@/services/axios/ApiClient";
 import { observer } from "mobx-react-lite";
 
 const AuthPage: React.FC = () => {
@@ -40,9 +39,8 @@ const AuthPage: React.FC = () => {
     password: "",
   });
 
-  const routeAfterAuth = (access: string) => {
-    const localStorageIsRoot = localStorage.getItem(ROOT) === "true";
-    router.replace(localStorageIsRoot ? "/admin/rating" : "/user");
+  const routeAfterAuth = (_access: string) => {
+    router.replace(authStore.isAdmin ? "/admin/rating" : "/user");
   };
 
   const handleSignInChange = (field: keyof SignIn, value: string) => {
@@ -60,13 +58,21 @@ const AuthPage: React.FC = () => {
   };
 
   const handleSignInSubmit = async () => {
-    const tokens = await _authService.signIn(signInData);
-    routeAfterAuth(tokens.accessToken);
+    try {
+      const tokens = await _authService.signIn(signInData);
+      routeAfterAuth(tokens.accessToken);
+    } catch {
+      // ошибка показана тостом в интерцепторе
+    }
   };
 
   const handleSignUpSubmit = async () => {
-    const tokens = await _authService.signUp(signUpData);
-    routeAfterAuth(tokens.accessToken);
+    try {
+      const tokens = await _authService.signUp(signUpData);
+      routeAfterAuth(tokens.accessToken);
+    } catch {
+      // ошибка показана тостом в интерцепторе
+    }
   };
 
   return (

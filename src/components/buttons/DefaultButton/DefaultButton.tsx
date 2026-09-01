@@ -4,6 +4,7 @@ import { saveAs } from "file-saver";
 import { StyledButton } from "./DefaultButton.styles";
 import { ButtonSize, ButtonType, ButtonVariant } from "@/models/types";
 import { User } from "@/models/User";
+import { toDottedDate } from "@/utils/date";
 
 export interface DefaultButtonProps {
   variant?: ButtonVariant;
@@ -24,17 +25,16 @@ export interface DefaultButtonProps {
 
 const DefaultButton: React.FC<DefaultButtonProps> = (props) => {
   const handleClick = async (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (props.exportToExcel && props.excelData) {
+    if (props.disabled) return;
+
+    if (props.exportToExcel) {
       await handleExportToExcel();
       return;
     }
 
-    if (props.exportToExcel) {
-      handleExportToExcel();
+    if (props.onClick) {
+      props.onClick(e);
     }
-    
-    if (props.disabled || !props.onClick) return;
-    props.onClick(e);
   };
 
   const handleExportToExcel = async () => {
@@ -99,13 +99,10 @@ const DefaultButton: React.FC<DefaultButtonProps> = (props) => {
     }
   };
 
-  const formatDate = (dateString: string): string => {
-    try {
-      const date = new Date(dateString);
-      return date.toLocaleDateString('ru-RU');
-    } catch {
-      return dateString;
-    }
+  const formatDate = (dateString?: string): string => {
+    if (!dateString) return "";
+    // строковое преобразование без сдвига часового пояса; "Invalid Date" не появится
+    return toDottedDate(dateString) || "";
   };
 
   return (

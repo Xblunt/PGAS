@@ -2,7 +2,8 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useMask } from '@react-input/mask';
-import { 
+import { isValidCalendarDate } from '@/utils/date';
+import {
   StyledInput, 
   InputWrapper, 
   InputLabel, 
@@ -26,6 +27,7 @@ export interface DefaultInputProps {
   required?: boolean;
   validateEmail?: boolean;
   validatePassword?: boolean;
+  disallowFuture?: boolean;
   hideViewPassword?: boolean;
   hideChangePassword?: boolean;
   onChange?: (value: string, isValid: boolean) => void;
@@ -68,6 +70,17 @@ const DefaultInput = (props: DefaultInputProps) => {
     if ((props.mask === 'phone' && value.length !== 18) || (props.mask === 'date' && value.length !== 10)) {
       setMakError('Необходимо заполнить полностью')
       return false;
+    }
+
+    if (props.mask === 'date') {
+      if (!isValidCalendarDate(value)) {
+        setMakError('Некорректная дата');
+        return false;
+      }
+      if (props.disallowFuture && !isValidCalendarDate(value, { disallowFuture: true })) {
+        setMakError('Дата не может быть в будущем');
+        return false;
+      }
     }
 
     setMakError('');

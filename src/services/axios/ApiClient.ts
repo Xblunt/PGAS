@@ -2,7 +2,7 @@ import axios, { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from "ax
 import type { AuthStore } from "@/stores";
 import Injector from "@/utils/injector";
 import { AUTH_STORE } from "@/stores/identifiers";
-import { decodeJwtPayload, decodeUserName, extractTokens } from "@/utils/jwt";
+import { extractTokens, getIsAdminFromToken, getUserNameFromToken } from "@/utils/jwt";
 
 const API_BASE_URL = "/api";
 
@@ -47,6 +47,27 @@ const readAccessFromStorage = () => {
 const readRefreshFromStorage = () => {
     if (typeof window === "undefined") return "";
     return localStorage.getItem(REFRESH_TOKEN_KEY) || "";
+};
+
+const forceLogout = (authStore: AuthStore | null) => {
+    if (authStore?.logout) {
+        authStore.logout();
+    } else if (typeof window !== "undefined") {
+        localStorage.removeItem(ACCESS_TOKEN_KEY);
+        localStorage.removeItem(REFRESH_TOKEN_KEY);
+        localStorage.removeItem(ROOT);
+        localStorage.removeItem(USER_DATA);
+    }
+
+    if (showToastFunc) {
+        showToastFunc("Сессия истекла. Пожалуйста, войдите снова", "error");
+    }
+
+    // Подстраховка: если по какой-то причине AuthGuard не перехватил
+    // сброс токена (например, стор ещё не зарегистрирован) — уводим на /auth сами.
+    if (typeof window !== "undefined" && window.location.pathname !== "/auth") {
+        window.location.assign("/auth");
+    }
 };
 
 const handleApiError = (error: any) => {
@@ -155,10 +176,7 @@ apiClient.interceptors.response.use(
         const refreshToken = authStore?.refreshToken || readRefreshFromStorage();
 
         if (!refreshToken) {
-            authStore?.logout?.();
-            if (showToastFunc) {
-                showToastFunc("Сессия истекла. Пожалуйста, войдите снова", "error");
-            }
+            forceLogout(authStore);
             return handleApiError(error);
         }
 
@@ -189,22 +207,12 @@ apiClient.interceptors.response.use(
             const newRefreshToken = tokens.refreshToken || refreshToken;
             
             authStore?.setTokens?.(accessToken, newRefreshToken);
-            
-            const payload = decodeJwtPayload(accessToken);
-            console.log('payload', payload)
-            if (!authStore) {
-                if (typeof window !== "undefined") {
-                    localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-                    localStorage.setItem(REFRESH_TOKEN_KEY, newRefreshToken);
-                    
-                    if (payload.is_admin !== undefined) {
-                        localStorage.setItem(ROOT, String(payload.is_admin));
-                    }
-                    
-                    const decodedName = decodeUserName(payload.user.name);
-                    
-                    localStorage.setItem(USER_DATA, decodedName);
-                }
+
+            if (!authStore && typeof window !== "undefined") {
+                localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+                localStorage.setItem(REFRESH_TOKEN_KEY, newRefreshToken);
+                localStorage.setItem(ROOT, String(getIsAdminFromToken(accessToken)));
+                localStorage.setItem(USER_DATA, getUserNameFromToken(accessToken));
             }
 
             onRefreshed(accessToken);
@@ -215,12 +223,7 @@ apiClient.interceptors.response.use(
             return apiClient(originalRequest);
         } catch (refreshError: any) {
             onRefreshFailed(refreshError);
-            authStore?.logout?.();
-            
-            if (showToastFunc) {
-                showToastFunc("Сессия истекла. Пожалуйста, войдите снова", "error");
-            }
-            
+            forceLogout(authStore);
             return handleApiError(refreshError);
         } finally {
             isRefreshing = false;

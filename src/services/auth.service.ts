@@ -67,7 +67,7 @@ class AuthService extends HttpClient {
 
   refreshTokens(): Promise<Tokens> {
     const refreshToken = this._authStore.refreshToken;
-    
+
     if (!refreshToken) {
       return Promise.reject(new Error("Refresh token не найден"));
     }
@@ -75,7 +75,11 @@ class AuthService extends HttpClient {
     return this.post<any>(
       "/auth/refresh-token",
       null,
-      { headers: { Authorization: `Bearer ${refreshToken}` } }
+      {
+        headers: { Authorization: `Bearer ${refreshToken}` },
+        // не даём request-интерцептору перезатереть заголовок access-токеном
+        _isRefresh: true,
+      } as any
     )
       .then(payload => {
         const tokens = extractTokens(payload.data);
@@ -93,7 +97,7 @@ class AuthService extends HttpClient {
 
     return this.post<any>("/auth/change-password", { password })
       .then((response) => {
-         return response.data;
+         return response?.data ?? response;
       })
       .catch(error => {
         console.error("Error changing password:", error);

@@ -26,28 +26,31 @@ const StoreProvider: FC<StoreProviderProps> = ({ children }) => {
 
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const rootStr = new RootStore();
-      setRootStore({
-        rootStore: rootStr,
-        authStore: rootStr.authStore,
-        userStore: rootStr.userStore,
-        profileStore: rootStr.profileStore,
-        categoryStore: rootStr.categoryStore,
-        raitingStore: rootStr.raitingStore,
-        achievementStore: rootStr.achievementStore,
-      });
-    }
+    if (typeof window === "undefined") return;
+
+    const rootStr = new RootStore();
+
+    // регистрируем зависимости до того, как отдадим стор в контекст,
+    // чтобы сервисы (AuthService и т.п.) гарантированно их нашли
+    Injector.register(AUTH_STORE, rootStr.authStore);
+    Injector.register(USER_STORE, rootStr.userStore);
+    Injector.register(PROFILE_STORE, rootStr.profileStore);
+    Injector.register(CATEGORY_STORE, rootStr.categoryStore);
+    Injector.register(RAITING_STORE, rootStr.raitingStore);
+    Injector.register(ACHIEVEMENT_STORE, rootStr.achievementStore);
+
+    setRootStore({
+      rootStore: rootStr,
+      authStore: rootStr.authStore,
+      userStore: rootStr.userStore,
+      profileStore: rootStr.profileStore,
+      categoryStore: rootStr.categoryStore,
+      raitingStore: rootStr.raitingStore,
+      achievementStore: rootStr.achievementStore,
+    });
   }, []);
 
   if (rootStore) {
-    Injector.register(AUTH_STORE, rootStore.authStore);
-    Injector.register(USER_STORE, rootStore.userStore);
-    Injector.register(PROFILE_STORE, rootStore.profileStore);
-    Injector.register(CATEGORY_STORE, rootStore.categoryStore);
-    Injector.register(RAITING_STORE, rootStore.raitingStore);
-    Injector.register(ACHIEVEMENT_STORE, rootStore.achievementStore);
-
     return (
       <StoreContext.Provider value={{ ...rootStore }}>
         {children}

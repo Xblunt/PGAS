@@ -76,6 +76,8 @@ const ChangePasswordForm: React.FC<Props> = (props) => {
             await authService.changePassword(formData.newPassword);
             showToast('Пароль успешно изменен', 'success');
             props.onClose();
+        } catch {
+            // ошибка показана тостом в интерцепторе
         } finally {
             setLoading(false);
         }
