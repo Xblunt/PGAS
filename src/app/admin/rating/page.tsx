@@ -131,7 +131,10 @@ const AdminRatingPage: React.FC = () => {
                     primaryText={user.name} 
                     actions={getUsersButtons(!!user.valid, user.uuid || "")} 
                     onClick={() => setActiveUser(user)}
-                    tags={user.all_achievement_verified ? ["Все достижения проверены"] : undefined}
+                    tags={[
+                        `${user.points_amount || 0}`,
+                        ...(user.all_achievement_verified ? ["Все достижения проверены"] : [])
+                    ]}
                 />
             ))}
 

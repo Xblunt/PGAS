@@ -34,7 +34,9 @@ const ViewUserModal: React.FC<Props> = (props) => {
         let total = 0;
         achievementStore.achievements.forEach(item => {
             item.achievements.forEach((item: SimpleAchievement) => {
-                total += item.point_amount || 0;
+                if (item.status === 'Подтвержденный') {
+                    total += item.point_amount || 0;
+                }
             });
         });
         return total;

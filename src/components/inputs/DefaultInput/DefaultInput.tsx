@@ -58,8 +58,8 @@ const DefaultInput = (props: DefaultInputProps) => {
   const dateMaskRef = useMask({
     mask: 'dd.mm.yyyy',
     replacement: {
-      d: /[0-3]/,
-      m: /[0-2]/,
+      d: /\d/,
+      m: /\d/,
       y: /\d/,
     },
   });
@@ -89,6 +89,58 @@ const DefaultInput = (props: DefaultInputProps) => {
     }
     
     setEmailError('');
+    return true;
+  };
+
+  const isValidDateInput = (value: string) => {
+    const [day = "", month = ""] = value.split(".");
+
+    if (day.length >= 1 && !/[0-3]/.test(day[0])) {
+      return false;
+    }
+
+    if (day.length === 2) {
+      const [first, second] = day;
+
+      switch (first) {
+        case "0":
+          if (!/[1-9]/.test(second)) return false;
+          break;
+
+        case "1":
+        case "2":
+          if (!/\d/.test(second)) return false;
+          break;
+
+        case "3":
+          if (!/[0-1]/.test(second)) return false;
+          break;
+      }
+    }
+
+
+    if (month.length >= 1) {
+      if (!["0", "1"].includes(month[0])) {
+        return false;
+      }
+    }
+
+    if (month.length === 2) {
+      const [first, second] = month;
+
+      if (first === "0") {
+        if (!/[1-9]/.test(second)) {
+          return false;
+        }
+      }
+
+      if (first === "1") {
+        if (!/[0-2]/.test(second)) {
+          return false;
+        }
+      }
+    }
+
     return true;
   };
 
@@ -171,25 +223,30 @@ const DefaultInput = (props: DefaultInputProps) => {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    
+
+    if (props.mask === "date" && !isValidDateInput(value)) {
+      return;
+    }
+
     setLocalValue(value);
-    
+
     const fieldIsValid = validateField(value);
-    
-    if (props.validateEmail || props.mask === 'phone' || props.mask === 'date' || props.validatePassword) {
+
+    if (
+      props.validateEmail ||
+      props.mask === "phone" ||
+      props.mask === "date" ||
+      props.validatePassword
+    ) {
       if (changeTimeoutRef.current) {
         clearTimeout(changeTimeoutRef.current);
       }
-      
+
       changeTimeoutRef.current = setTimeout(() => {
-        if (props.onChange) {
-          props.onChange(value, fieldIsValid);
-        }
+        props.onChange?.(value, fieldIsValid);
       }, 100);
     } else {
-      if (props.onChange) {
-        props.onChange(value, fieldIsValid);
-      }
+      props.onChange?.(value, fieldIsValid);
     }
   };
 

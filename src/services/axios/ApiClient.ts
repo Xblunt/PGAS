@@ -4,7 +4,7 @@ import Injector from "@/utils/injector";
 import { AUTH_STORE } from "@/stores/identifiers";
 import { decodeJwtPayload, decodeUserName, extractTokens } from "@/utils/jwt";
 
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:9000").replace(/\/+$/, "");
+const API_BASE_URL = "/api";
 
 export const ACCESS_TOKEN_KEY = "access_token";
 export const REFRESH_TOKEN_KEY = "refresh_token";
