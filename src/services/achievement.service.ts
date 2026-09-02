@@ -64,8 +64,14 @@ class AchievementService extends HttpClient {
         });
     }
 
-    async rejecteAchievement(achievementUuid: string): Promise<any> {
-        return this.put(`/achievement/decline/${achievementUuid}`)
+    /**
+     * Отклонение достижения с причиной.
+     *
+     * Причина необязательна: бек принимает и пустое тело, тогда студент увидит
+     * «Причина не указана».
+     */
+    async rejecteAchievement(achievementUuid: string, comment?: string): Promise<any> {
+        return this.put(`/achievement/decline/${achievementUuid}`, { comment: comment || "" })
         .then((response) => {
             return response;
         })

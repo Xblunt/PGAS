@@ -1,99 +1,108 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { DefaultInput, DropdownInput, TextareaInput } from "@/components/inputs";
 import { ButtonVariant } from "@/models/types";
 import Modal from "@/components/modal";
-import { CreateAchievement, UpdateAndViewAchievement } from "@/models/Achievement";
-import { AchievementService, UserService } from "@/services";
-import { SubCategory } from "@/models/Category";
+import {
+  AchievementStatus,
+  CreateAchievement,
+  UpdateAndViewAchievement,
+} from "@/models/Achievement";
+import { AchievementService, CategoryService, UserService } from "@/services";
+import { Category, SubCategory } from "@/models/Category";
+import { AchievementPointsInfo, DeclineReason } from "@/components/achievementPoints";
 
 export interface CreateAchievementFormProps {
   onClose: () => void;
-  categoryUuid?: string | null;
-  categoryName?: string | null;
+  /** Задан -> режим просмотра/редактирования существующего достижения. */
   achievementUuid?: string;
 }
 
+/**
+ * Подача и редактирование достижения.
+ *
+ * Категория выбирается здесь же, а не задаётся снаружи: экран студента — это
+ * один список всех его достижений, а не набор разделов, поэтому «добавить
+ * достижение» — единое действие, и раздел выбирается уже внутри формы.
+ *
+ * Достижение в статусах «Подтвержденный» и «Использован» бек править не даёт
+ * (service/achievement.go), поэтому форма для них открывается только на чтение.
+ */
 const CreateAchievementForm: React.FC<CreateAchievementFormProps> = (props) => {
-  const [loading, setLoading] = useState<boolean>(true);
-  const [isCreating, setIsCreating] = useState<boolean>(false);
-  const [totalPoints, setTotalPoints] = useState(0);
-  const [isFormValid, setIsFormValid] = useState<boolean>(false);
-  
-  const [achievementData, setAchievementData] = useState<UpdateAndViewAchievement | null>(null);
-  const [subcategoriesData, setSubcategoriesData] = useState<SubCategory[]>([]);
-  
-  const [name, setName] = useState("");
-  const [nameError, setNameError] = useState<string>("");
-  const [attachmentLink, setAttachmentLink] = useState("");
-  const [attachmentLinkError, setAttachmentLinkError] = useState<string>("");
-  const [attachmentLinkValid, setAttachmentLinkValid] = useState<boolean>(false);
-  const [comment, setComment] = useState("");
-  const [commentError, setCommentError] = useState<string>("");
-  const [commentValid, setCommentValid] = useState<boolean>(false);
-  const [achievementDate, setAchievementDate] = useState("");
-  const [achievementDateError, setAchievementDateError] = useState<string>("");
-  const [achievementDateValid, setAchievementDateValid] = useState<boolean>(false);
-  const [status, setStatus] = useState<string>("");
-  const [selectedSubcategoryValues, setSelectedSubcategoryValues] = useState<Record<string, string>>({});
-  const [selectedSubcategoryPoints, setSelectedSubcategoryPoints] = useState<Record<string, number>>({});
-
-  const achievmentService = AchievementService.getInstance();
+  const achievementService = AchievementService.getInstance();
+  const categoryService = CategoryService.getInstance();
   const userService = UserService.getInstance();
 
-  const calculateTotalPoints = useCallback((
-    pointsMap: Record<string, number>
-  ) => {
-    const total = Object.values(pointsMap).reduce((sum, points) => sum + points, 0);
-    setTotalPoints(total);
+  const isCreating = !props.achievementUuid;
+
+  const [loading, setLoading] = useState<boolean>(true);
+  const [saving, setSaving] = useState<boolean>(false);
+  const [subcategoriesLoading, setSubcategoriesLoading] = useState<boolean>(false);
+
+  const [achievementData, setAchievementData] = useState<UpdateAndViewAchievement | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [subcategoriesData, setSubcategoriesData] = useState<SubCategory[]>([]);
+
+  const [categoryUuid, setCategoryUuid] = useState<string>("");
+  const [categoryPoints, setCategoryPoints] = useState<number>(0);
+  const [attachmentLink, setAttachmentLink] = useState<string>("");
+  const [attachmentLinkValid, setAttachmentLinkValid] = useState<boolean>(false);
+  const [comment, setComment] = useState<string>("");
+  const [commentValid, setCommentValid] = useState<boolean>(false);
+  const [achievementDate, setAchievementDate] = useState<string>("");
+  const [achievementDateValid, setAchievementDateValid] = useState<boolean>(false);
+  const [status, setStatus] = useState<string>("");
+  const [selectedValues, setSelectedValues] = useState<Record<string, string>>({});
+  const [selectedPoints, setSelectedPoints] = useState<Record<string, number>>({});
+
+  // Редактировать можно только то, что ещё не зачтено: бек вернёт 409 на
+  // попытку изменить подтверждённое или использованное достижение.
+  const readOnly =
+    !isCreating &&
+    (status === AchievementStatus.APPROVED || status === AchievementStatus.USED);
+
+  /**
+   * Итог до понижений: баллы самой категории плюс баллы выбранных значений
+   * подкатегорий — ровно так же, как считает бек. Раньше здесь суммировались
+   * только подкатегории, и предварительная оценка была занижена на стоимость
+   * самой категории.
+   */
+  const totalPoints = useMemo(
+    () => Object.values(selectedPoints).reduce((sum, points) => sum + points, categoryPoints),
+    [selectedPoints, categoryPoints]
+  );
+
+  const applySubcategoryDefaults = useCallback((subcategories: SubCategory[]) => {
+    const values: Record<string, string> = {};
+    const points: Record<string, number> = {};
+
+    subcategories.forEach((subcategory) => {
+      const first = subcategory.values?.[0];
+      if (!first) return;
+      values[subcategory.uuid || ""] = first.name;
+      points[subcategory.uuid || ""] = first.points;
+    });
+
+    setSelectedValues(values);
+    setSelectedPoints(points);
   }, []);
 
+  // --- загрузка ---
+
   useEffect(() => {
-    const checkFormValidity = () => {
-      const isAttachmentLinkValid = attachmentLinkValid && attachmentLink.trim().length > 0;
-      const isDateValid = achievementDateValid && achievementDateError === "" && achievementDate.trim().length === 10;
-      const isCommentValid = commentValid && comment.trim().length > 0;
-      
-      // если подкатегории есть — каждая должна быть выбрана;
-      // если подкатегорий нет — это не ошибка, достижение всё равно можно сохранить
-      const allSubcategoriesFilled = subcategoriesData.every(sub => {
-        const value = selectedSubcategoryValues[sub.uuid || ''];
-        return value && value.trim().length > 0;
-      });
+    let cancelled = false;
 
-      const isValid = isAttachmentLinkValid &&
-                     isDateValid &&
-                     isCommentValid &&
-                     allSubcategoriesFilled;
-
-      setIsFormValid(isValid);
-    };
-    
-    checkFormValidity();
-  }, [
-    attachmentLink, 
-    attachmentLinkValid, 
-    achievementDate, 
-    achievementDateValid, 
-    achievementDateError, 
-    comment,
-    commentValid,
-    selectedSubcategoryValues, 
-    subcategoriesData
-  ]);
-
-  
-  useEffect(() => {
-    const loadData = async () => {
+    const load = async () => {
       setLoading(true);
       try {
         if (props.achievementUuid) {
-          setIsCreating(false);
-          const data = await achievmentService.getAchievementById(props.achievementUuid);
+          const data = await achievementService.getAchievementById(props.achievementUuid);
+          if (cancelled) return;
+
           setAchievementData(data);
-          
-          setName(data.category.name);
+          setCategoryUuid(data.category.uuid || "");
+          setCategoryPoints(Number(data.category.points) || 0);
           setAttachmentLink(data.attachment_link);
           setAttachmentLinkValid(true);
           setComment(data.comment || "");
@@ -101,300 +110,283 @@ const CreateAchievementForm: React.FC<CreateAchievementFormProps> = (props) => {
           setAchievementDate(data.achievement_date);
           setAchievementDateValid(true);
           setStatus(data.status || "");
-          
-          const selectedValues: Record<string, string> = {};
-          const selectedPoints: Record<string, number> = {};
-          let total = 0;
-          
-          data.subcategories.forEach(sub => {
-            selectedValues[sub.uuid] = sub.selected_value;
-            selectedPoints[sub.uuid] = sub.points;
-            total += sub.points;
-          });
-          
-          setSelectedSubcategoryValues(selectedValues);
-          setSelectedSubcategoryPoints(selectedPoints);
-          setTotalPoints(total);
-          
-          const transformedSubcategories: SubCategory[] = data.subcategories.map(sub => ({
-            uuid: sub.uuid,
-            name: sub.name,
-            points: sub.points,
-            parent_uuid: data.category.uuid,
-            values: sub.available_values.map((value, index) => ({
-                name: value,
-                points: sub.points || 0,
-            }))
-        }));
 
-          setSubcategoriesData(transformedSubcategories);
-          
-        } else if (props.categoryUuid && props.categoryName) {
-          setIsCreating(true);
-          const data = await userService.getSubcategoriesByParent(props.categoryUuid);
-          setSubcategoriesData(data);
-          
-          setName(props.categoryName);
-          
-          const initialValues: Record<string, string> = {};
-          const initialPoints: Record<string, number> = {};
-          let total = 0;
-          
-          data.forEach(subcat => {
-            if (subcat.values && subcat.values.length > 0) {
-              const firstValue = subcat.values[0];
-              initialValues[subcat.uuid || ''] = firstValue.name;
-              initialPoints[subcat.uuid || ''] = firstValue.points;
-              total += firstValue.points;
-            }
+          const values: Record<string, string> = {};
+          const points: Record<string, number> = {};
+          data.subcategories.forEach((sub) => {
+            values[sub.uuid] = sub.selected_value;
+            points[sub.uuid] = sub.points;
           });
-          
-          setSelectedSubcategoryValues(initialValues);
-          setSelectedSubcategoryPoints(initialPoints);
-          setTotalPoints(total);
-          
-          setAttachmentLinkValid(false);
-          setCommentValid(false);
-          setAchievementDateValid(false);
+          setSelectedValues(values);
+          setSelectedPoints(points);
+
+          setSubcategoriesData(
+            data.subcategories.map((sub) => ({
+              uuid: sub.uuid,
+              name: sub.name,
+              points: sub.points,
+              parent_uuid: data.category.uuid,
+              values: sub.available_values.map((value) => ({ name: value, points: sub.points || 0 })),
+            }))
+          );
+        } else {
+          const list = await categoryService.getCategories();
+          if (cancelled) return;
+          setCategories(list || []);
         }
       } catch (error) {
         console.error("Ошибка загрузки данных:", error);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
-    loadData();
-  }, [props.achievementUuid, props.categoryUuid, props.categoryName]);
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [props.achievementUuid]);
+
+  /**
+   * Смена категории при создании: подтягиваем её подкатегории и сбрасываем
+   * прежний выбор — значения принадлежат конкретной категории, переносить их
+   * в другую нельзя.
+   */
+  const handleCategoryChange = async (uuid: string) => {
+    const category = categories.find((c) => c.uuid === uuid);
+    setCategoryUuid(uuid);
+    setCategoryPoints(Number(category?.points) || 0);
+    setSelectedValues({});
+    setSelectedPoints({});
+    setSubcategoriesData([]);
+
+    if (!uuid) return;
+
+    setSubcategoriesLoading(true);
+    try {
+      const subcategories = await userService.getSubcategoriesByParent(uuid);
+      setSubcategoriesData(subcategories || []);
+      applySubcategoryDefaults(subcategories || []);
+    } catch (error) {
+      console.error("Ошибка загрузки подкатегорий:", error);
+    } finally {
+      setSubcategoriesLoading(false);
+    }
+  };
 
   const handleSubcategoryChange = (subcategoryUuid: string, value: string) => {
-    const subcategory = subcategoriesData.find(sub => sub.uuid === subcategoryUuid);
-    
-    if (!subcategory) return;
-    
-    const selectedScoreItem = subcategory.values.find(item => item.name === value);
-    
-    if (!selectedScoreItem) return;
-    
-    const newValues = {
-      ...selectedSubcategoryValues,
-      [subcategoryUuid]: value
-    };
-    setSelectedSubcategoryValues(newValues);
-    
-    const newPoints = {
-      ...selectedSubcategoryPoints,
-      [subcategoryUuid]: selectedScoreItem.points
-    };
-    setSelectedSubcategoryPoints(newPoints);
-    
-    calculateTotalPoints(newPoints);
+    const subcategory = subcategoriesData.find((sub) => sub.uuid === subcategoryUuid);
+    const selected = subcategory?.values.find((item) => item.name === value);
+    if (!selected) return;
+
+    setSelectedValues((prev) => ({ ...prev, [subcategoryUuid]: value }));
+    setSelectedPoints((prev) => ({ ...prev, [subcategoryUuid]: selected.points }));
   };
 
-  const handleAttachmentLinkChange = (value: string, isValid: boolean) => {
-    setAttachmentLink(value);
-    setAttachmentLinkValid(isValid);
-  };
+  // --- валидация ---
 
-  const handleDateChange = (value: string, isValid: boolean) => {
-    setAchievementDate(value);
-    setAchievementDateValid(isValid);
-  };
+  const isFormValid = useMemo(() => {
+    if (readOnly) return false;
 
-  const handleCommentChange = (value: string, isValid: boolean) => {
-    setComment(value);
-    setCommentValid(isValid);
-  };
+    const linkFilled = attachmentLinkValid && attachmentLink.trim().length > 0;
+    const dateFilled = achievementDateValid && achievementDate.trim().length === 10;
+    const commentFilled = commentValid && comment.trim().length > 0;
+    const categoryChosen = categoryUuid.trim().length > 0;
 
-  const prepareSaveData = (): CreateAchievement => {
-    const subcategoriesArray = Object.entries(selectedSubcategoryValues)
-      .filter(([_, value]) => value)
-      .map(([uuid, selected_value]) => ({
-        uuid,
-        selected_value
-      }));
+    // Подкатегорий может не быть вовсе — это нормально; но если они есть,
+    // значение должно быть выбрано у каждой.
+    const subcategoriesFilled = subcategoriesData.every((sub) => {
+      const value = selectedValues[sub.uuid || ""];
+      return value && value.trim().length > 0;
+    });
 
-    if (isCreating && props.categoryUuid && props.categoryName) {
-      return {
-        name: name || props.categoryName,
-        comment: comment || undefined,
-        attachment_link: attachmentLink,
-        category_uuid: props.categoryUuid,
-        category_name: props.categoryName,
-        achievement_date: achievementDate,
-        subcategories: subcategoriesArray
-      };
-    } else if (achievementData) {
-      return {
-        uuid: achievementData.uuid,
-        name: name || achievementData.category.name,
-        comment: comment || undefined,
-        attachment_link: attachmentLink,
-        category_uuid: achievementData.category.uuid || "",
-        category_name: achievementData.category.name,
-        achievement_date: achievementDate,
-        subcategories: subcategoriesArray
-      };
-    }
-
-    throw new Error("Недостаточно данных для сохранения");
-  };
+    return linkFilled && dateFilled && commentFilled && categoryChosen && subcategoriesFilled;
+  }, [
+    readOnly,
+    attachmentLink,
+    attachmentLinkValid,
+    achievementDate,
+    achievementDateValid,
+    comment,
+    commentValid,
+    categoryUuid,
+    selectedValues,
+    subcategoriesData,
+  ]);
 
   const handleSave = async () => {
     if (!isFormValid) return;
-    
-    setLoading(true);
-    try {
-      const saveData = prepareSaveData();
 
+    const subcategories = Object.entries(selectedValues)
+      .filter(([, value]) => !!value)
+      .map(([uuid, selected_value]) => ({ uuid, selected_value }));
+
+    const categoryName =
+      categories.find((c) => c.uuid === categoryUuid)?.name ||
+      achievementData?.category.name ||
+      "";
+
+    const payload: CreateAchievement = {
+      uuid: props.achievementUuid,
+      name: categoryName,
+      comment: comment || undefined,
+      attachment_link: attachmentLink,
+      category_uuid: categoryUuid,
+      category_name: categoryName,
+      achievement_date: achievementDate,
+      subcategories,
+    };
+
+    setSaving(true);
+    try {
       if (isCreating) {
-        await userService.createAchievement(saveData);
-      } else if (saveData.uuid) {
-        await userService.updateAchievement(saveData.uuid, saveData);
+        await userService.createAchievement(payload);
+      } else {
+        await userService.updateAchievement(props.achievementUuid as string, payload);
       }
-      
       props.onClose();
     } catch (error) {
       console.error("Ошибка сохранения:", error);
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
-  const renderDynamicSubcategories = () => {
-    if (isCreating) {
-      return subcategoriesData.map(subcategory => {
-        const currentPoints = selectedSubcategoryPoints[subcategory.uuid || ''] || 0;
-        
-        return (
-          <DropdownInput
-            key={subcategory.uuid}
-            label={`${subcategory.name}`}
-            value={selectedSubcategoryValues[subcategory.uuid || ''] || ""}
-            options={subcategory.values.map(item => ({
-              value: item.name,
-              label: `${item.name}`
-            }))}
-            fullWidth
-            placeholder="Выберите значение..."
-            onChange={(value) => handleSubcategoryChange(subcategory.uuid || '', String(value))}
-          />
-        );
-      });
-    } else if (achievementData && subcategoriesData.length > 0) {
-      return achievementData.subcategories.map(subcategory => {
-        const currentPoints = selectedSubcategoryPoints[subcategory.uuid] || subcategory.points || 0;
-        
-        const fullSubcategory = subcategoriesData.find(sub => sub.uuid === subcategory.uuid);
-        
-        return (
-          <DropdownInput
-            key={subcategory.uuid}
-            label={`${subcategory.name}`}
-            value={selectedSubcategoryValues[subcategory.uuid] || subcategory.selected_value}
-            options={
-              fullSubcategory 
-                ? fullSubcategory.values.map(item => ({
-                    value: item.name,
-                    label: `${item.name}`
-                  }))
-                : subcategory.available_values.map(value => ({
-                    value: value,
-                    label: value
-                  }))
-            }
-            fullWidth
-            placeholder="Выберите значение..."
-            onChange={(value) => handleSubcategoryChange(subcategory.uuid, String(value))}
-          />
-        );
-      });
-    }
-    
-    return null;
-  };
+  const title = isCreating
+    ? "Новое достижение"
+    : readOnly
+      ? "Просмотр достижения"
+      : "Редактирование достижения";
+
+  const buttons = readOnly
+    ? [{ text: "Закрыть", variant: ButtonVariant.OUTLINE, onClick: props.onClose }]
+    : [
+        { text: "Закрыть", variant: ButtonVariant.OUTLINE, onClick: props.onClose },
+        {
+          text: "Сохранить",
+          variant: ButtonVariant.PRIMARY,
+          onClick: handleSave,
+          disabled: !isFormValid || saving,
+        },
+      ];
 
   return (
     <Modal
-      title={isCreating ? "Создание достижения" : "Редактирование достижения"}
+      title={title}
       fullWidth
-      loading={loading}
+      loading={loading || saving}
       onClose={props.onClose}
       maxWidth={640}
-      buttons={[
-        { text: "Закрыть", variant: ButtonVariant.OUTLINE, onClick: props.onClose },
-        { 
-          text: "Сохранить", 
-          variant: ButtonVariant.PRIMARY, 
-          onClick: handleSave,
-          disabled: !isFormValid || loading
-        },
-      ]}
+      buttons={buttons}
     >
       <div className="form">
-        <DefaultInput
-          label="Категория"
-          value={
-            isCreating 
-              ? props.categoryName || ""
-              : achievementData?.category.name || ""
-          }
-          onChange={() => {}}
-          fullWidth
-          disabled
-        />
-
-        <DefaultInput
-          label="Сумма баллов до пересчёта"
-          value={String(totalPoints)}
-          onChange={() => {}}
-          fullWidth
-          disabled
-        />
-
-        {renderDynamicSubcategories()}
-
-        <DefaultInput
-          label="Ссылка на документы"
-          value={attachmentLink}
-          onChange={handleAttachmentLinkChange}
-          placeholder="https://..."
-          fullWidth
-          required
-          error={attachmentLinkError}
-        />
-
-        <DefaultInput
-          label="Дата достижения"
-          value={achievementDate}
-          onChange={handleDateChange}
-          placeholder="dd.mm.yyyy"
-          fullWidth
-          mask="date"
-          disallowFuture
-          required
-          error={achievementDateError}
-        />
-
-        {!isCreating && (
+        {isCreating ? (
+          <DropdownInput
+            label="Категория"
+            value={categoryUuid}
+            options={categories.map((category) => ({
+              value: category.uuid || "",
+              label: `${category.name} — ${category.points} б.`,
+            }))}
+            placeholder="Выберите категорию..."
+            fullWidth
+            onChange={(value) => handleCategoryChange(String(value))}
+          />
+        ) : (
           <DefaultInput
-            label="Статус"
-            value={status}
+            label="Категория"
+            value={achievementData?.category.name || ""}
             onChange={() => {}}
             fullWidth
             disabled
           />
         )}
 
+        {subcategoriesLoading ? (
+          <DefaultInput label="Подкатегории" value="Загрузка…" onChange={() => {}} fullWidth disabled />
+        ) : (
+          subcategoriesData.map((subcategory) => (
+            <DropdownInput
+              key={subcategory.uuid}
+              label={subcategory.name}
+              value={selectedValues[subcategory.uuid || ""] || ""}
+              options={subcategory.values.map((item) => ({ value: item.name, label: item.name }))}
+              placeholder="Выберите значение..."
+              fullWidth
+              disabled={readOnly}
+              onChange={(value) => handleSubcategoryChange(subcategory.uuid || "", String(value))}
+            />
+          ))
+        )}
+
+        <DefaultInput
+          label="Сумма баллов до пересчёта"
+          value={String(Math.round(totalPoints * 100) / 100)}
+          onChange={() => {}}
+          fullWidth
+          disabled
+        />
+
+        {!isCreating && achievementData && (
+          <AchievementPointsInfo
+            basePointAmount={achievementData.base_point_amount}
+            pointAmount={achievementData.point_amount}
+            decayCoefficient={achievementData.decay_coefficient}
+            decayPeriod={achievementData.decay_period}
+            isUsed={achievementData.is_used}
+            usedCoefficient={achievementData.used_coefficient}
+          />
+        )}
+
+        {status === AchievementStatus.DECLINED && (
+          <DeclineReason reason={achievementData?.review_comment} />
+        )}
+
+        <DefaultInput
+          label="Ссылка на документы"
+          value={attachmentLink}
+          onChange={(value, isValid) => {
+            setAttachmentLink(value);
+            setAttachmentLinkValid(isValid);
+          }}
+          placeholder="https://..."
+          fullWidth
+          required
+          validateUrl
+          disabled={readOnly}
+        />
+
+        <DefaultInput
+          label="Дата достижения"
+          value={achievementDate}
+          onChange={(value, isValid) => {
+            setAchievementDate(value);
+            setAchievementDateValid(isValid);
+          }}
+          placeholder="dd.mm.yyyy"
+          fullWidth
+          mask="date"
+          disallowFuture
+          required
+          disabled={readOnly}
+        />
+
+        {!isCreating && (
+          <DefaultInput label="Статус" value={status} onChange={() => {}} fullWidth disabled />
+        )}
+
         <TextareaInput
           label="Комментарий"
           value={comment}
-          onChange={handleCommentChange}
+          onChange={(value, isValid) => {
+            setComment(value);
+            setCommentValid(isValid);
+          }}
           fullWidth
           rows={4}
           required
-          placeholder="Введите комментарий"
-          error={commentError}
+          placeholder="Кратко опишите достижение"
+          disabled={readOnly}
         />
       </div>
     </Modal>

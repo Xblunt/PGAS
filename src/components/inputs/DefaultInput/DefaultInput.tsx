@@ -27,6 +27,14 @@ export interface DefaultInputProps {
   required?: boolean;
   validateEmail?: boolean;
   validatePassword?: boolean;
+  /**
+   * Требовать абсолютный http(s)-адрес (та же проверка, что и на беке —
+   * validateAttachmentLink в service/achievement.go: непустая, разбирается
+   * как URL, схема http/https, указан хост). Используется для полей вроде
+   * «Ссылка на документы», где строка без протокола или произвольный текст
+   * до сих пор проходили на клиенте как валидные и отклонялись только сервером.
+   */
+  validateUrl?: boolean;
   disallowFuture?: boolean;
   hideViewPassword?: boolean;
   hideChangePassword?: boolean;
@@ -43,6 +51,7 @@ const DefaultInput = (props: DefaultInputProps) => {
   const [emailError, setEmailError] = useState<string>('');
   const [passwordError, setPasswordError] = useState<string>('');
   const [maskError, setMakError] = useState<string>('');
+  const [urlError, setUrlError] = useState<string>('');
 
   const internalRef = useRef<HTMLInputElement>(null);
 
@@ -175,6 +184,40 @@ const DefaultInput = (props: DefaultInputProps) => {
   };
 
 
+  // Зеркалит validateAttachmentLink (service/achievement.go): непустая строка,
+  // разбирается как URL, схема http/https, указан хост. Пустое значение здесь
+  // не ошибка — за обязательность поля отвечает отдельно validateRequaried,
+  // чтобы «Обязательное поле» и «Некорректная ссылка» не показывались разом.
+  const validateUrlValue = (value: string): boolean => {
+    const trimmed = value.trim();
+
+    if (!trimmed) {
+      setUrlError('');
+      return true;
+    }
+
+    let parsed: URL;
+    try {
+      parsed = new URL(trimmed);
+    } catch {
+      setUrlError('Некорректная ссылка');
+      return false;
+    }
+
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      setUrlError('Ссылка должна начинаться с http:// или https://');
+      return false;
+    }
+
+    if (!parsed.hostname) {
+      setUrlError('В ссылке не указан адрес сайта');
+      return false;
+    }
+
+    setUrlError('');
+    return true;
+  };
+
   const validateRequaried = (value: string): boolean => {
     const trimmedValue = value.trim();
     
@@ -193,26 +236,31 @@ const DefaultInput = (props: DefaultInputProps) => {
     let validPassword = true;
     let validRequired = true;
     let validMask = true;
-    
+    let validUrl = true;
+
     if (props.validateEmail && props.type === 'email') {
       validEmail = validateEmailValue(value);
     }
-    
+
     if (props.validatePassword && props.isPassword && value.trim()) {
       validPassword = validatePasswordValue(value);
     }
-    
+
     if (props.required) {
       validRequired = validateRequaried(value);
     }
-    
+
     if (props.mask && (props.mask === 'phone' || props.mask === 'date')) {
       if (value.trim()) {
         validMask = isMaskComplete(value);
       }
     }
-    
-    const result = validEmail && validPassword && validRequired && validMask
+
+    if (props.validateUrl) {
+      validUrl = validateUrlValue(value);
+    }
+
+    const result = validEmail && validPassword && validRequired && validMask && validUrl
 
     return result;
   };
@@ -249,7 +297,8 @@ const DefaultInput = (props: DefaultInputProps) => {
       props.validateEmail ||
       props.mask === "phone" ||
       props.mask === "date" ||
-      props.validatePassword
+      props.validatePassword ||
+      props.validateUrl
     ) {
       if (changeTimeoutRef.current) {
         clearTimeout(changeTimeoutRef.current);
@@ -285,7 +334,7 @@ const DefaultInput = (props: DefaultInputProps) => {
     ? (showPassword ? 'text' : 'password')
     : (props.type || 'text');
 
-  const showError = props.error || emailError || passwordError || maskError || validationError;
+  const showError = props.error || emailError || passwordError || maskError || validationError || urlError;
   
   const shouldShowChangePasswordLink = 
     props.isPassword && 

@@ -1,4 +1,5 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ModalOverlay,
   ModalContainer,
@@ -25,7 +26,11 @@ export interface ModalProps {
   loading?: boolean;
 }
 
+// длительность exit-анимации (синхронно с Modal.styles.ts)
+const EXIT_MS = 190;
+
 const Modal: React.FC<ModalProps> = (props) => {
+  const { onClose } = props;
   const closeIcon = `
     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path d="M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -34,16 +39,30 @@ const Modal: React.FC<ModalProps> = (props) => {
   `;
 
   const [isMouseDownOnOverlay, setIsMouseDownOnOverlay] = useState<boolean>(false);
+  const [isClosing, setIsClosing] = useState<boolean>(false);
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
   const modalContainerRef = useRef<HTMLDivElement>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closingRef = useRef<boolean>(false);
 
   useEffect(() => {
+    setPortalTarget(document.body);
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    
+
     return () => {
       document.body.style.overflow = originalOverflow;
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
     };
   }, []);
+
+  // проигрываем exit-анимацию, затем отдаём управление родителю (он размонтирует)
+  const requestClose = useCallback(() => {
+    if (!onClose || closingRef.current) return;
+    closingRef.current = true;
+    setIsClosing(true);
+    closeTimerRef.current = setTimeout(() => onClose(), EXIT_MS);
+  }, [onClose]);
 
   const handleOverlayMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.target === e.currentTarget) {
@@ -52,8 +71,8 @@ const Modal: React.FC<ModalProps> = (props) => {
   };
 
   const handleOverlayMouseUp = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (isMouseDownOnOverlay && e.target === e.currentTarget && props.onClose) {
-      props.onClose();
+    if (isMouseDownOnOverlay && e.target === e.currentTarget) {
+      requestClose();
     }
     setIsMouseDownOnOverlay(false);
   };
@@ -64,29 +83,47 @@ const Modal: React.FC<ModalProps> = (props) => {
 
   useEffect(() => {
     const handleEscKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && props.onClose) {
-        props.onClose();
+      if (e.key === 'Escape') {
+        requestClose();
       }
     };
 
-    if (props.onClose) {
+    if (onClose) {
       document.addEventListener('keydown', handleEscKey);
       return () => {
         document.removeEventListener('keydown', handleEscKey);
       };
     }
-  }, [props.onClose]);
+  }, [onClose, requestClose]);
 
-  return (
+  // кнопки-«закрыть»/«отмена» обычно передают ровно onClose —
+  // такие тоже проводим через exit-анимацию; остальные вызываем как есть
+  const handleFooterClick = (button: ButtonAction) => {
+    if (button.disabled || props.loading) return;
+    if (onClose && button.onClick === onClose) {
+      requestClose();
+    } else {
+      button.onClick?.();
+    }
+  };
+
+  // Рендерим в document.body — так модалка не зависит от трансформаций/overflow
+  // родительских контейнеров (анимация маршрута, .page и т.п.) и оверлей всегда
+  // покрывает весь вьюпорт. portalTarget появляется после mount (SSR-safe).
+  if (!portalTarget) return null;
+
+  return createPortal(
     <ModalOverlay
       className="app-modal-overlay"
+      $closing={isClosing}
       onMouseDown={handleOverlayMouseDown}
       onMouseUp={handleOverlayMouseUp}
     >
-      <ModalContainer 
+      <ModalContainer
         ref={modalContainerRef}
-        $fullWidth={!!props.fullWidth} 
+        $fullWidth={!!props.fullWidth}
         $maxWidth={props.maxWidth}
+        $closing={isClosing}
         className={props.className}
         onMouseDown={handleModalContainerMouseDown}
       >
@@ -95,12 +132,12 @@ const Modal: React.FC<ModalProps> = (props) => {
             {props.title && <ModalTitle>{props.title}</ModalTitle>}
             {props.onClose && (
               <ModalCloseButton>
-                <IconButton icon={closeIcon} onClick={props.onClose} size={24} />
+                <IconButton icon={closeIcon} onClick={requestClose} size={24} />
               </ModalCloseButton>
             )}
           </ModalHeader>
         )}
-        
+
         <ModalContent>
           {props.loading ? (
             <LoaderContainer>
@@ -110,14 +147,14 @@ const Modal: React.FC<ModalProps> = (props) => {
             props.children
           )}
         </ModalContent>
-        
+
         {props.buttons && props.buttons.length > 0 && (
           <ModalFooter $loading={props.loading}>
             {props.buttons.map((button, index) => (
               <ModalButton key={index}>
                 <DefaultButton
                   variant={button.variant || ButtonVariant.PRIMARY}
-                  onClick={button.onClick}
+                  onClick={() => handleFooterClick(button)}
                   disabled={button.disabled || props.loading}
                 >
                   {button.text}
@@ -127,7 +164,8 @@ const Modal: React.FC<ModalProps> = (props) => {
           </ModalFooter>
         )}
       </ModalContainer>
-    </ModalOverlay>
+    </ModalOverlay>,
+    portalTarget
   );
 };
 

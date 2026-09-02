@@ -8,6 +8,7 @@ import {
   AuthIcon,
   SystemTitle,
   SystemSubtitle,
+  FormSwap,
 } from "./page.styles";
 import { User } from "@/models/User";
 import { SignIn } from "@/models/Auth";
@@ -87,7 +88,8 @@ const AuthPage: React.FC = () => {
             <SystemTitle>{isSignUp ? "Регистрация" : "Вход в систему"}</SystemTitle>
             <SystemSubtitle>Система подсчёта рейтинга ПГАС</SystemSubtitle>
 
-            {!isSignUp ? (
+            <FormSwap key={isSignUp ? "signup" : "signin"}>
+              {!isSignUp ? (
                 <SingInForm
                     data={signInData}
                     loading={authStore.isLoading}
@@ -95,7 +97,7 @@ const AuthPage: React.FC = () => {
                     onSubmit={handleSignInSubmit}
                     onSwitchToSignUp={() => setIsSignUp(true)}
                 />
-            ) : (
+              ) : (
                 <SingUpForm
                     data={signUpData}
                     loading={authStore.isLoading}
@@ -103,7 +105,8 @@ const AuthPage: React.FC = () => {
                     onSubmit={handleSignUpSubmit}
                     onSwitchToLogin={() => setIsSignUp(false)}
                 />
-            )}
+              )}
+            </FormSwap>
           </AuthCard>
         </AuthContainer>
       </>

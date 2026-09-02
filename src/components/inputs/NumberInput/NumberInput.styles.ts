@@ -33,6 +33,9 @@ export const StyledNumberInput = styled.input<{
   font-family: var(--fontfamily);
   font-size: 15px;
   font-weight: 600;
+  /* см. тот же комментарий в DefaultInput.styles.ts — input не наследует
+     line-height: 1.5 от body, как это делают div/textarea. */
+  line-height: 1.5;
   text-align: center;
   padding: 11px 48px;
   border-radius: var(--radius-sm);

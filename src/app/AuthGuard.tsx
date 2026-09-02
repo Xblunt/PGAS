@@ -19,6 +19,12 @@ const AuthGuard: React.FC<Props> = observer(({ children }) => {
   const { authStore } = useStores();
   const authService = AuthService.getInstance();
   const [isChecking, setIsChecking] = useState<boolean>(true);
+  // Спиннер показываем только если проверка затянулась (>180ms) — при валидном
+  // токене она мгновенная, и лишний спиннер между заставкой и контентом не нужен.
+  // Когда проверка закончилась, спиннер держится в DOM ещё ~0.3s и плавно тает
+  // поверх уже проявляющегося контента.
+  const [loaderVisible, setLoaderVisible] = useState<boolean>(false);
+  const [loaderMounted, setLoaderMounted] = useState<boolean>(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -61,7 +67,14 @@ const AuthGuard: React.FC<Props> = observer(({ children }) => {
       }
 
       if (accessToken) {
-        const allowedRootPaths = ["/admin/rating", "/admin/category", "/profile"];
+        const allowedRootPaths = [
+          "/admin/rating",
+          "/admin/category",
+          "/admin/users",
+          "/admin/roles",
+          "/admin/constants",
+          "/profile",
+        ];
         const allowedUserPaths = ["/user", "/profile"];
 
         if (isRoot) {
@@ -104,11 +117,26 @@ const AuthGuard: React.FC<Props> = observer(({ children }) => {
     };
   }, [authStore.token, authStore.refreshToken, authStore.isAdmin, router, pathname]);
 
-  if (isChecking) {
-    return <Loader />;
-  }
+  useEffect(() => {
+    if (isChecking) {
+      const t = setTimeout(() => {
+        setLoaderVisible(true);
+        setLoaderMounted(true);
+      }, 180);
+      return () => clearTimeout(t);
+    }
+    setLoaderVisible(false);
+    if (!loaderMounted) return;
+    const t = setTimeout(() => setLoaderMounted(false), 320);
+    return () => clearTimeout(t);
+  }, [isChecking, loaderMounted]);
 
-  return <>{children}</>;
+  return (
+    <>
+      {!isChecking && children}
+      {loaderMounted && <Loader exiting={!loaderVisible} />}
+    </>
+  );
 });
 
 export default AuthGuard;

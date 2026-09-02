@@ -11,6 +11,8 @@ import {
     SquareButton,
     CountBox,
     ChevronButton,
+    GroupBodyOuter,
+    GroupBodyInner,
     GroupBody,
     AchievementRow,
     AchievementIndex,
@@ -130,7 +132,8 @@ const DropdownBlock: React.FC<DropdownBlockProps> = (props) => {
                 </GroupActions>
             </GroupHeader>
 
-            {props.isOpen && (
+            <GroupBodyOuter data-open={props.isOpen ? "" : undefined} aria-hidden={!props.isOpen}>
+              <GroupBodyInner>
                 <GroupBody>
                     {isLoading ? (
                         <LoaderContainer>
@@ -174,7 +177,8 @@ const DropdownBlock: React.FC<DropdownBlockProps> = (props) => {
                         ))
                     )}
                 </GroupBody>
-            )}
+              </GroupBodyInner>
+            </GroupBodyOuter>
         </AccordionGroup>
     );
 };

@@ -40,7 +40,9 @@ import {
   MobileAvatar,
   MobileLogoutButton,
   MobileProfileActions,
+  NotificationSlot,
 } from "./Header.styles";
+import { NotificationBell } from "@/components/notifications";
 import { observer } from "mobx-react-lite";
 import DefaultButton from "../buttons/DefaultButton";
 import { usePathname, useRouter } from "next/navigation";
@@ -68,7 +70,9 @@ const Header: React.FC = observer(() => {
   const { authStore, profileStore } = useStores();
   const profileService = ProfileService.getInstance();
   const [isDropdownOpen, setIsDropdownOpen] = useState<boolean>(false);
+  const [dropdownMounted, setDropdownMounted] = useState<boolean>(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
+  const [mobileMenuMounted, setMobileMenuMounted] = useState<boolean>(false);
   const pathname = usePathname();
   const router = useRouter();
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -91,11 +95,25 @@ const Header: React.FC = observer(() => {
     : initialsFromName(authStore.userName);
   const roleLabel = root ? "Администратор" : "Пользователь";
 
+  // profileStore.isLoading НЕ входит в зависимости эффекта намеренно: если бы
+  // входил, провалившийся запрос (isLoading true -> false в finally) сам менял
+  // бы зависимость и перезапускал эффект — условие ниже снова истинно
+  // (profile всё ещё null), и getProfile() улетал бы заново без всякого
+  // бэкоффа, по кругу, на каждый неудачный ответ бесконечно. profileAttemptRef
+  // гарантирует не больше одной попытки за сессию входа; сбрасывается на
+  // logout/новый вход, чтобы следующая сессия могла попробовать снова.
+  const profileAttemptRef = useRef(false);
+
   useEffect(() => {
-    if (authStore.isAuthenticated && !profileStore.profile && !profileStore.isLoading) {
-      profileService.getProfile().catch(() => {});
+    if (!authStore.isAuthenticated) {
+      profileAttemptRef.current = false;
+      return;
     }
-  }, [authStore.isAuthenticated, profileStore.profile, profileStore.isLoading]);
+    if (profileStore.profile || profileAttemptRef.current) return;
+
+    profileAttemptRef.current = true;
+    profileService.getProfile().catch(() => {});
+  }, [authStore.isAuthenticated, profileStore.profile]);
 
   useEffect(() => {
     const handleStorageChange = () => authStore.hydrateFromStorage();
@@ -130,6 +148,34 @@ const Header: React.FC = observer(() => {
     setIsDropdownOpen(false);
   }, [pathname]);
 
+  // префетч соседних экранов — чтобы переключение вкладок было мгновенным
+  // и анимация ухода/входа не упиралась в загрузку маршрута
+  useEffect(() => {
+    const routes = root
+      ? ["/admin/category", "/admin/rating", "/admin/users", "/admin/roles", "/admin/constants", "/profile"]
+      : ["/user", "/profile"];
+    routes.forEach((r) => router.prefetch(r));
+  }, [root, router]);
+
+  // держим меню в DOM на время exit-анимации
+  useEffect(() => {
+    if (isDropdownOpen) {
+      setDropdownMounted(true);
+      return;
+    }
+    const t = setTimeout(() => setDropdownMounted(false), 160);
+    return () => clearTimeout(t);
+  }, [isDropdownOpen]);
+
+  useEffect(() => {
+    if (isMobileMenuOpen) {
+      setMobileMenuMounted(true);
+      return;
+    }
+    const t = setTimeout(() => setMobileMenuMounted(false), 240);
+    return () => clearTimeout(t);
+  }, [isMobileMenuOpen]);
+
   const handleLogoClick = () => router.push("/");
   const handleTabClick = (url: string) => router.push(url);
   const handleProfileClick = () => setIsDropdownOpen((v) => !v);
@@ -152,6 +198,9 @@ const Header: React.FC = observer(() => {
   const tabs = [
     { label: "Категории", url: "/admin/category" },
     { label: "Рейтинг", url: "/admin/rating" },
+    { label: "Пользователи", url: "/admin/users" },
+    { label: "Роли", url: "/admin/roles" },
+    { label: "Константы", url: "/admin/constants" },
   ];
 
   if (pathname === "/auth") return null;
@@ -189,13 +238,17 @@ const Header: React.FC = observer(() => {
 
           <Spacer />
 
+          <NotificationSlot>
+            <NotificationBell />
+          </NotificationSlot>
+
           <ProfileContainer ref={dropdownRef}>
             <ProfileButton onClick={handleProfileClick} $isOpen={isDropdownOpen} aria-label="Профиль">
               {avatarNode}
             </ProfileButton>
 
-            {isDropdownOpen && (
-              <DropdownMenu>
+            {dropdownMounted && (
+              <DropdownMenu $closing={!isDropdownOpen}>
                 <DropdownHeader>
                   <DropdownHeaderAvatar>{initials}</DropdownHeaderAvatar>
                   <div>
@@ -241,8 +294,8 @@ const Header: React.FC = observer(() => {
         </HeaderContent>
       </HeaderContainer>
 
-      {root && isMobileMenuOpen && (
-        <MobileMenuContainer ref={mobileMenuRef}>
+      {root && mobileMenuMounted && (
+        <MobileMenuContainer ref={mobileMenuRef} $closing={!isMobileMenuOpen}>
           <MobileMenuOverlay onClick={handleMobileMenuToggle} />
           <MobileMenuContent>
             <MobileMenuHeader>

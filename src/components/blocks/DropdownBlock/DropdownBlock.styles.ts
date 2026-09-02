@@ -6,11 +6,6 @@ export const spin = keyframes`
   100% { transform: rotate(360deg); }
 `;
 
-const accordionIn = keyframes`
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: translateY(0); }
-`;
-
 const rowIn = keyframes`
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
@@ -173,6 +168,23 @@ export const ChevronButton = styled.button<{ $isOpen?: boolean }>`
   }
 `;
 
+/* Плавное раскрытие/сворачивание по высоте (grid 0fr → 1fr) без задания
+   фиксированной высоты — работает с любым содержимым. */
+export const GroupBodyOuter = styled.div`
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+
+  &[data-open] {
+    grid-template-rows: 1fr;
+  }
+`;
+
+export const GroupBodyInner = styled.div`
+  overflow: hidden;
+  min-height: 0;
+`;
+
 export const GroupBody = styled.div`
   border-top: 1px solid var(--divider);
   background: var(--surface-2);
@@ -181,8 +193,6 @@ export const GroupBody = styled.div`
   flex-direction: column;
   gap: 8px;
   min-height: 88px;
-  animation: ${accordionIn} 0.22s ease;
-  transform-origin: top;
 
   @media (max-width: 768px) {
     padding: 8px;

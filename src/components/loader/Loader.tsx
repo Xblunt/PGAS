@@ -8,9 +8,11 @@ import {
 
 interface LoaderProps {
   inContetnt?: boolean;
+  /** Проигрывать fade-out (узел ещё в DOM, но уже уходит). */
+  exiting?: boolean;
 }
 
-const Loader: React.FC<LoaderProps> = ({ inContetnt }) => {
+const Loader: React.FC<LoaderProps> = ({ inContetnt, exiting }) => {
   if (inContetnt) {
     return (
       <ContentLoaderWrapper>
@@ -20,7 +22,7 @@ const Loader: React.FC<LoaderProps> = ({ inContetnt }) => {
   }
 
   return (
-    <LoaderWrapper>
+    <LoaderWrapper data-exiting={exiting ? "true" : undefined}>
       <LoaderCircle />
     </LoaderWrapper>
   );

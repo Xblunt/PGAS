@@ -1,136 +1,230 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { useStores } from "@/hooks/useStores";
-import { SectionTitle, AchievementsBlock, DividerSpace, StatsGrid } from "./page.styles";
-import { DropdownBlock } from "@/components/blocks";
+import Toolbar from "@/components/toolbar";
 import DefaultBlock from "@/components/blocks/DefaultBlock/DefaultBlock";
-import { CreateAchievementForm } from "./components";
+import { DefaultInput, DropdownInput } from "@/components/inputs";
 import { BlockLoader } from "@/components/loader";
 import EmptyState from "@/components/emptyState";
+import { FadeSwitch } from "@/components/transition";
+import { ConfirmModal } from "@/components/confirm";
+import { ButtonAction, ButtonVariant } from "@/models/types";
+import { AchievementStatus } from "@/models/Achievement";
 import { UserService } from "@/services";
-import { transformToDropdownItems } from "@/utils/achievement";
+import { AchievementCard, CreateAchievementForm, PassingProgress } from "./components";
+import { StatsGrid, AchievementList, FiltersRow } from "./page.styles";
 
+/** Значение фильтра «все статусы» — пустая строка, чтобы не заводить лишний тип. */
+const ANY = "";
+
+const STATUS_OPTIONS = [
+  { value: ANY, label: "Все статусы" },
+  { value: AchievementStatus.UNAPPROVED, label: "На проверке" },
+  { value: AchievementStatus.APPROVED, label: "Подтверждённые" },
+  { value: AchievementStatus.DECLINED, label: "Отклонённые" },
+  { value: AchievementStatus.USED, label: "Использованные" },
+];
+
+/**
+ * Личный кабинет студента.
+ *
+ * Один плоский список всех достижений с поиском и фильтрами вместо прежнего
+ * разбиения по категориям: разделов больше десятка, и в большинстве из них у
+ * конкретного студента ничего нет — раскрывать их по одному, чтобы найти свою
+ * запись, было неудобно. Категория теперь выбирается внутри формы подачи.
+ */
 const UserPage: React.FC = () => {
-    const { userStore } = useStores();
-    const userService = UserService.getInstance();
-    const [openUuids, setOpenUuids] = useState<Record<string, boolean>>({});
-    const [loadingAchievement, setLoadingAchievement] = useState<string | null>(null);
-    
-    const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-    const [selectedCategoryUuid, setSelectedCategoryUuid] = useState<string | null>(null);
-    const [selectedCategoryName, setSelectedCategoryName] = useState<string | null>(null);
-    const [selectedAchievementUuid, setSelectedAchievementUuid] = useState<string | null>(null);
+  const { userStore } = useStores();
+  const userService = UserService.getInstance();
 
-    useEffect(() => {
-        userService.getUserPosition();
-        userService.getAchievements();
-    }, []);
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [editingUuid, setEditingUuid] = useState<string | undefined>(undefined);
+  const [deletingUuid, setDeletingUuid] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
 
-    const toggleHandler = (uuid: string) => {
-        setOpenUuids((prev) => ({ ...prev, [uuid]: !prev[uuid] }));
-    };
+  const [search, setSearch] = useState<string>("");
+  const [statusFilter, setStatusFilter] = useState<string>(ANY);
+  const [categoryFilter, setCategoryFilter] = useState<string>(ANY);
 
-    const handleDelete = async (itemUuid: string, categoryUuid: string) => {
-        setLoadingAchievement(categoryUuid);
-        await userService.deleteAchievement(itemUuid)
-            .finally(() =>  setLoadingAchievement(null));
-    };
+  useEffect(() => {
+    userService.getUserPosition().catch(() => {});
+    userService.getAchievements().catch(() => {});
+  }, []);
 
-    const openCreateModal = (categoryUuid: string, categoryName: string) => {
-        setSelectedCategoryUuid(categoryUuid);
-        setSelectedCategoryName(categoryName);
-        setSelectedAchievementUuid(null);
-        setIsModalOpen(true);
-    };
+  const achievements = userStore.achievements;
 
-    const openEditModal = (categoryUuid: string, achievementUuid: string) => {
-        const category = userStore.allAchievements.find(item => item.category_uuid === categoryUuid);
-        if (category) {
-            setSelectedCategoryUuid(categoryUuid);
-            setSelectedCategoryName(category.category_name);
-            setSelectedAchievementUuid(achievementUuid);
-            setIsModalOpen(true);
-        }
-    };
+  /**
+   * Фильтрация на клиенте: достижений у одного студента единицы-десятки, они
+   * уже загружены целиком, и лишний запрос на каждое нажатие клавиши здесь
+   * ничего не даёт.
+   */
+  const visibleAchievements = useMemo(() => {
+    const query = search.trim().toLowerCase();
 
-    const closeModal = () => {
-        setIsModalOpen(false);
-        setSelectedCategoryUuid(null);
-        setSelectedCategoryName(null);
-        setSelectedAchievementUuid(null);
-    };
+    return achievements.filter((achievement) => {
+      if (statusFilter && achievement.status !== statusFilter) return false;
+      if (categoryFilter && achievement.category_uuid !== categoryFilter) return false;
+      if (!query) return true;
 
-    const hasAnyAchievement = userStore.allAchievements.some(
-        (c) => (c.achievements?.length || 0) > 0
-    );
+      return (
+        (achievement.comment || "").toLowerCase().includes(query) ||
+        (achievement.category_name || "").toLowerCase().includes(query)
+      );
+    });
+  }, [achievements, search, statusFilter, categoryFilter]);
 
-    if (userStore.isLoading) {
-        return (
-            <div className="page">
-                <BlockLoader minHeight={110} />
-                <BlockLoader minHeight={260} />
-            </div>
-        );
+  const handleDelete = async () => {
+    if (!pendingDelete) return;
+
+    setDeletingUuid(pendingDelete);
+    try {
+      await userService.deleteAchievement(pendingDelete);
+      // Снятие достижения с учёта меняет баллы, а значит и место в рейтинге.
+      userService.getUserPosition().catch(() => {});
+    } catch {
+      // ошибка показана тостом в интерцепторе
+    } finally {
+      setDeletingUuid(null);
+      setPendingDelete(null);
     }
+  };
 
+  const openCreate = () => {
+    setEditingUuid(undefined);
+    setIsModalOpen(true);
+  };
+
+  const openAchievement = (uuid: string) => {
+    setEditingUuid(uuid);
+    setIsModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setEditingUuid(undefined);
+    // Форма могла изменить баллы: перечитываем и список, и место в рейтинге.
+    userService.getAchievements().catch(() => {});
+    userService.getUserPosition().catch(() => {});
+  };
+
+  const toolbarButtons: ButtonAction[] = [
+    {
+      text: "Добавить достижение",
+      variant: ButtonVariant.PRIMARY,
+      onClick: openCreate,
+    },
+  ];
+
+  const hasAny = achievements.length > 0;
+  const nothingFound = hasAny && visibleAchievements.length === 0;
+
+  if (userStore.isLoading && !userStore.loaded) {
     return (
-        <div className="page">
-            <StatsGrid>
-                <DefaultBlock
-                    title={"Лидер рейтинга"}
-                    number={1}
-                    primaryText={String(userStore.position?.leader_points || "0")}
-                    secondaryText={"баллов"}
-                />
-                <DefaultBlock
-                    title={"Ваше место в рейтинге"}
-                    number={userStore.position?.current_pos || 0}
-                    primaryText={String(userStore.position?.current_points || "0")}
-                    secondaryText={"баллов"}
-                />
-            </StatsGrid>
-
-            <SectionTitle>Ваши достижения</SectionTitle>
-
-            {!hasAnyAchievement && (
-                <EmptyState
-                    title="Пока достижений нет"
-                    text="Добавьте достижение в подходящем разделе ниже — оно появится здесь после проверки."
-                />
-            )}
-
-            <AchievementsBlock>
-                {userStore.allAchievements.map((item, idx) => (
-                    <React.Fragment key={item.category_uuid}>
-                        <DropdownBlock
-                            title={item.category_name}
-                            uuid={item.category_uuid}
-                            hideParentAction
-                            loadingUuid={loadingAchievement}
-                            isOpen={!!openUuids[item.category_uuid]}
-                            items={transformToDropdownItems(item.achievements)}
-                            onToggle={() => toggleHandler(item.category_uuid)}
-                            onAdd={() => openCreateModal(item.category_uuid, item.category_name)}
-                            onEdit={(achievementUuid) => openEditModal(item.category_uuid, achievementUuid)}
-                            onDelete={(uuid) => handleDelete(uuid, item.category_uuid)}
-                        />
-                        {idx < userStore.allAchievements.length - 1 && <DividerSpace />}
-                    </React.Fragment>
-                ))}
-            </AchievementsBlock>
-
-            {isModalOpen && (
-                <CreateAchievementForm
-                    onClose={closeModal}
-                    categoryName={selectedCategoryName}
-                    categoryUuid={selectedCategoryUuid}
-                    achievementUuid={selectedAchievementUuid || undefined}
-                />
-            )}
-        </div>
+      <div className="page">
+        <BlockLoader minHeight={110} />
+        <BlockLoader minHeight={260} />
+      </div>
     );
+  }
+
+  return (
+    <div className="page">
+      <StatsGrid>
+        <DefaultBlock
+          title="Лидер рейтинга"
+          number={1}
+          primaryText={String(userStore.position?.leader_points ?? 0)}
+          secondaryText="баллов"
+        />
+        <DefaultBlock
+          title="Ваше место в рейтинге"
+          number={userStore.position?.current_pos || 0}
+          primaryText={String(userStore.position?.current_points ?? 0)}
+          secondaryText="баллов"
+        />
+      </StatsGrid>
+
+      <PassingProgress position={userStore.position} />
+
+      <Toolbar title="Ваши достижения" buttons={toolbarButtons} />
+
+      {hasAny && (
+        <FiltersRow>
+          <DefaultInput
+            value={search}
+            onChange={(value) => setSearch(value)}
+            placeholder="Поиск по описанию или категории..."
+            fullWidth
+          />
+          <DropdownInput
+            value={statusFilter}
+            options={STATUS_OPTIONS}
+            onChange={(value) => setStatusFilter(String(value))}
+            fullWidth
+          />
+          <DropdownInput
+            value={categoryFilter}
+            options={[
+              { value: ANY, label: "Все категории" },
+              ...userStore.usedCategories.map((category) => ({
+                value: category.uuid,
+                label: category.name,
+              })),
+            ]}
+            onChange={(value) => setCategoryFilter(String(value))}
+            fullWidth
+          />
+        </FiltersRow>
+      )}
+
+      <FadeSwitch exitMs={380} id={!hasAny ? "empty" : nothingFound ? "notfound" : "list"}>
+        {!hasAny ? (
+          <EmptyState
+            title="Пока достижений нет"
+            text="Нажмите «Добавить достижение», выберите категорию и приложите подтверждающий документ."
+          />
+        ) : nothingFound ? (
+          <EmptyState
+            title="Ничего не найдено"
+            text="Попробуйте изменить запрос или снять фильтры."
+          />
+        ) : (
+          <AchievementList>
+            {visibleAchievements.map((achievement, index) => (
+              <AchievementCard
+                key={achievement.uuid}
+                index={index + 1}
+                achievement={achievement}
+                onEdit={openAchievement}
+                onDelete={setPendingDelete}
+                deleting={deletingUuid === achievement.uuid}
+              />
+            ))}
+          </AchievementList>
+        )}
+      </FadeSwitch>
+
+      {isModalOpen && (
+        <CreateAchievementForm onClose={closeModal} achievementUuid={editingUuid} />
+      )}
+
+      {pendingDelete && (
+        <ConfirmModal
+          title="Удаление достижения"
+          message="Удалить это достижение?"
+          warning="Достижение перестанет учитываться в рейтинге, а его баллы вычтутся из вашей суммы. Восстановить запись нельзя — достижение придётся подать заново."
+          confirmText="Удалить"
+          confirmVariant={ButtonVariant.DANGER}
+          loading={deletingUuid === pendingDelete}
+          disabled={deletingUuid === pendingDelete}
+          onConfirm={handleDelete}
+          onClose={() => setPendingDelete(null)}
+        />
+      )}
+    </div>
+  );
 };
 
 export default observer(UserPage);

@@ -4,3 +4,7 @@ export const PROFILE_STORE = Symbol("ProfileStore");
 export const CATEGORY_STORE = Symbol("CategoryStore");
 export const RAITING_STORE = Symbol("RaitingStore");
 export const ACHIEVEMENT_STORE = Symbol("AchivementStore")
+export const CONSTANT_STORE = Symbol("ConstantStore")
+export const NOTIFICATION_STORE = Symbol("NotificationStore")
+export const PERMISSION_STORE = Symbol("PermissionStore")
+export const USER_ADMIN_STORE = Symbol("UserAdminStore")

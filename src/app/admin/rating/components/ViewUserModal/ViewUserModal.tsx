@@ -55,6 +55,7 @@ const ViewUserModal: React.FC<Props> = (props) => {
             fullWidth
             loading={loading}
             maxWidth={640}
+            onClose={props.onClose}
             buttons={[
                 { text: "Закрыть", variant: ButtonVariant.OUTLINE, onClick: props.onClose  },
             ]}

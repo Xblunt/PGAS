@@ -5,3 +5,7 @@ export { default as ProfileStore } from "./profile.store";
 export { default as RaitingStore } from "./raiting.store";
 export { default as CategoryStore } from "./category.store";
 export { default as AchievementStore } from "./achievement.store";
+export { default as ConstantStore } from "./constant.store";
+export { default as NotificationStore } from "./notification.store";
+export { default as PermissionStore } from "./permission.store";
+export { default as UserAdminStore } from "./userAdmin.store";

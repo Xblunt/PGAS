@@ -1,5 +1,15 @@
 import { DefaultButton } from '@/components/buttons';
-import styled from 'styled-components';
+import styled, { keyframes } from 'styled-components';
+
+const cardIn = keyframes`
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+`;
+
+const swapIn = keyframes`
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+`;
 
 interface AuthContainerProps {
   $isSignUp?: boolean;
@@ -30,10 +40,15 @@ export const AuthCard = styled.div`
   width: 100%;
   max-width: 440px;
   position: relative;
+  animation: ${cardIn} 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
 
   @media (max-width: 768px) {
     padding: 32px 20px 24px;
   }
+`;
+
+export const FormSwap = styled.div`
+  animation: ${swapIn} 0.24s ease both;
 `;
 
 export const IconContainer = styled.div`

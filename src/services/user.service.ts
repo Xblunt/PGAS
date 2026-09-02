@@ -2,8 +2,7 @@ import { AuthStore, UserStore } from "@/stores";
 import { AUTH_STORE, USER_STORE } from "@/stores/identifiers";
 import Injector from "@/utils/injector";
 import { HttpClient } from "./axios/HttpClient";
-import { categoriesToUserAchievements, groupAchievementsByCategory } from "@/utils/achievement";
-import { CreateAchievement, SimpleAchievement, UpdateAndViewAchievement, UserAchievement } from "@/models/Achievement";
+import { CreateAchievement, SimpleAchievement } from "@/models/Achievement";
 import { SubCategory } from "@/models/Category";
 import { Position } from "@/models/User";
 import { toRFC3339BirthDate } from "@/utils/date";
@@ -27,39 +26,23 @@ class UserService extends HttpClient {
     return UserService.instance;
   }
 
-  async getAchievements(): Promise<UserAchievement[]> {
+  /**
+   * Достижения текущего пользователя — плоским списком, как их отдаёт бек.
+   *
+   * Раньше здесь список дополнялся пустыми категориями (экран показывал все
+   * разделы, даже без достижений). Теперь категории нужны только форме подачи,
+   * и она запрашивает их сама, поэтому лишнего запроса за категориями тут нет.
+   */
+  async getAchievements(): Promise<SimpleAchievement[]> {
       this._userStore.setLoading(true);
-      
+
       try {
           const achievementsResponse = await this.get<any>('/achievement/by_token');
-          const achievementsArray = achievementsResponse.data?.data || achievementsResponse.data || [];
-          const groupedAchievements = groupAchievementsByCategory(achievementsArray);
-          
-          const categoriesResponse = await this._categoryService.getCategories();
-          const categoriesByUser = categoriesToUserAchievements(categoriesResponse);
-          
-          let allAchievements: UserAchievement[] = [];
-          
-          if (groupedAchievements.length === 0) {
-              allAchievements = categoriesByUser;
-          } else {
-              const existingUuids = new Set(
-                  groupedAchievements.map(item => item.category_uuid)
-              );
-              
-              allAchievements = [...groupedAchievements];
-              
-              categoriesByUser.forEach(category => {
-                  if (!existingUuids.has(category.category_uuid)) {
-                      allAchievements.push(category);
-                  }
-              });
-          }
-                  
-          this._userStore.setAchievements(allAchievements);
-          
-          return allAchievements;
-          
+          const achievements: SimpleAchievement[] =
+              achievementsResponse.data?.data || achievementsResponse.data || [];
+
+          this._userStore.setAchievements(achievements);
+          return achievements;
       } catch (error: any) {
           console.error('Error fetching achievements:', error);
           throw error;

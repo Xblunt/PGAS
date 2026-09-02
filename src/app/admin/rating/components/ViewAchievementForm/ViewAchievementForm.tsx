@@ -6,6 +6,8 @@ import { ButtonVariant } from "@/models/types";
 import Modal from "@/components/modal";
 import { UpdateAndViewAchievement } from "@/models/Achievement";
 import { AchievementService } from "@/services";
+import { AchievementPointsInfo, DeclineReason } from "@/components/achievementPoints";
+import DeclineAchievementForm from "../DeclineAchievementForm";
 
 export interface ViewAchievementFormProps {
   onClose: () => void;
@@ -22,6 +24,9 @@ const ViewAchievementForm: React.FC<ViewAchievementFormProps> = (props) => {
   const [status, setStatus] = useState<string>("");
   const [comment, setComment] = useState("");
   const [isActionDisabled, setIsActionDisabled] = useState<boolean>(false);
+  // Отклонение идёт через отдельную модалку с причиной — она открывается
+  // поверх этой формы, поэтому саму форму на это время прячем.
+  const [isDeclineOpen, setIsDeclineOpen] = useState<boolean>(false);
 
   const achievmentService = AchievementService.getInstance();
 
@@ -35,8 +40,10 @@ const ViewAchievementForm: React.FC<ViewAchievementFormProps> = (props) => {
       setStatus(data.status || "");
       
       const total = data.subcategories.reduce((sum, sub) => sum + sub.points, 0);
-      setTotalPoints(total);
-      
+      setTotalPoints(
+        typeof data.base_point_amount === "number" ? data.base_point_amount : total
+      );
+
     } catch (error) {
       console.error("Ошибка загрузки данных достижения:", error);
     } finally {
@@ -66,14 +73,15 @@ const ViewAchievementForm: React.FC<ViewAchievementFormProps> = (props) => {
     }
   };
 
-  const handleReject = async () => {
+  const handleReject = async (reason: string) => {
     if (!props.achievementUuid || isActionDisabled) return;
-    
+
     setActionLoading(true);
     try {
-      const response = await achievmentService.rejecteAchievement(props.achievementUuid);
+      const response = await achievmentService.rejecteAchievement(props.achievementUuid, reason);
 
       if (response && props.userUuid)  achievmentService.getAchievementsByUserUuid(props.userUuid);
+      setIsDeclineOpen(false);
       props.onClose();
     } catch (error) {
       console.error("Ошибка при отклонении достижения:", error);
@@ -97,6 +105,16 @@ const ViewAchievementForm: React.FC<ViewAchievementFormProps> = (props) => {
     ));
   };
 
+  if (isDeclineOpen) {
+    return (
+      <DeclineAchievementForm
+        loading={actionLoading}
+        onClose={() => setIsDeclineOpen(false)}
+        onConfirm={handleReject}
+      />
+    );
+  }
+
   return (
     <Modal
       title={`Просмотр достижения`}
@@ -114,7 +132,7 @@ const ViewAchievementForm: React.FC<ViewAchievementFormProps> = (props) => {
         { 
           text: "Отклонить", 
           variant: ButtonVariant.OUTLINE, 
-          onClick: handleReject,
+          onClick: () => setIsDeclineOpen(true),
           disabled: actionLoading || isActionDisabled,
         },
         { 
@@ -151,6 +169,19 @@ const ViewAchievementForm: React.FC<ViewAchievementFormProps> = (props) => {
           fullWidth
           disabled
         />
+
+        <AchievementPointsInfo
+          basePointAmount={achievementData?.base_point_amount}
+          pointAmount={achievementData?.point_amount}
+          decayCoefficient={achievementData?.decay_coefficient}
+          decayPeriod={achievementData?.decay_period}
+          isUsed={achievementData?.is_used}
+          usedCoefficient={achievementData?.used_coefficient}
+        />
+
+        {/* Причину показываем и проверяющему: чаще всего достижение
+            переоткрывают именно после отказа, и видеть прежний вердикт полезно. */}
+        {status === "Отклонен" && <DeclineReason reason={achievementData?.review_comment} />}
 
         <DefaultInput
           label="Ссылка на документы"

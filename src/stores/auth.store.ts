@@ -129,6 +129,10 @@ class AuthStore {
     this._rootStore.categoryStore.clearStore();
     this._rootStore.raitingStore.clearStore();
     this._rootStore.achievementStore.clearStore();
+    this._rootStore.constantStore.clearStore();
+    this._rootStore.notificationStore.clearStore();
+    this._rootStore.permissionStore.clearStore();
+    this._rootStore.userAdminStore.clearStore();
   };
 }
 

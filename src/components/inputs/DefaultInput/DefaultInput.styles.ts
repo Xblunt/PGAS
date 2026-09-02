@@ -29,6 +29,13 @@ export const StyledInput = styled.input<{
 }>`
   font-family: var(--fontfamily);
   font-size: 15px;
+  /* Браузерная таблица стилей задаёт полям ввода line-height: normal, а не
+     наследует 1.5 от body (как это делают div/textarea) — из-за этого при
+     одинаковых padding и border инпут получался на ~4px ниже, чем соседний
+     DropdownInput (тот рендерится через div и 1.5 наследует). В строке фильтров,
+     где оба выровнены по нижнему краю (align-items: flex-end), это давало
+     видимый сдвиг верхних краёв. Явно фиксируем то же значение, что и везде. */
+  line-height: 1.5;
   padding: 11px 14px;
   border: 1px solid ${props => (props.$hasError ? 'var(--danger)' : 'var(--border-strong)')};
   border-radius: var(--radius-sm);

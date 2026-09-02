@@ -1,9 +1,33 @@
 "use client";
 
 import { createContext, ReactNode, FC, useEffect, useState } from "react";
-import { AuthStore, UserStore, RootStore, CategoryStore, ProfileStore, RaitingStore, AchievementStore } from "@/stores";
-import { AUTH_STORE, CATEGORY_STORE, PROFILE_STORE, RAITING_STORE, USER_STORE, ACHIEVEMENT_STORE } from "@/stores/identifiers";
+import {
+  AuthStore,
+  UserStore,
+  RootStore,
+  CategoryStore,
+  ProfileStore,
+  RaitingStore,
+  AchievementStore,
+  ConstantStore,
+  NotificationStore,
+  PermissionStore,
+  UserAdminStore,
+} from "@/stores";
+import {
+  AUTH_STORE,
+  CATEGORY_STORE,
+  PROFILE_STORE,
+  RAITING_STORE,
+  USER_STORE,
+  ACHIEVEMENT_STORE,
+  CONSTANT_STORE,
+  NOTIFICATION_STORE,
+  PERMISSION_STORE,
+  USER_ADMIN_STORE,
+} from "@/stores/identifiers";
 import Injector from "@/utils/injector";
+import AppBoot from "@/components/appBoot";
 
 interface StoreContextValue {
   rootStore: RootStore;
@@ -13,6 +37,10 @@ interface StoreContextValue {
   categoryStore: CategoryStore;
   raitingStore: RaitingStore;
   achievementStore: AchievementStore;
+  constantStore: ConstantStore;
+  notificationStore: NotificationStore;
+  permissionStore: PermissionStore;
+  userAdminStore: UserAdminStore;
 }
 
 export const StoreContext = createContext<StoreContextValue | undefined>(undefined);
@@ -38,6 +66,10 @@ const StoreProvider: FC<StoreProviderProps> = ({ children }) => {
     Injector.register(CATEGORY_STORE, rootStr.categoryStore);
     Injector.register(RAITING_STORE, rootStr.raitingStore);
     Injector.register(ACHIEVEMENT_STORE, rootStr.achievementStore);
+    Injector.register(CONSTANT_STORE, rootStr.constantStore);
+    Injector.register(NOTIFICATION_STORE, rootStr.notificationStore);
+    Injector.register(PERMISSION_STORE, rootStr.permissionStore);
+    Injector.register(USER_ADMIN_STORE, rootStr.userAdminStore);
 
     setRootStore({
       rootStore: rootStr,
@@ -47,18 +79,23 @@ const StoreProvider: FC<StoreProviderProps> = ({ children }) => {
       categoryStore: rootStr.categoryStore,
       raitingStore: rootStr.raitingStore,
       achievementStore: rootStr.achievementStore,
+      constantStore: rootStr.constantStore,
+      notificationStore: rootStr.notificationStore,
+      permissionStore: rootStr.permissionStore,
+      userAdminStore: rootStr.userAdminStore,
     });
   }, []);
 
-  if (rootStore) {
-    return (
-      <StoreContext.Provider value={{ ...rootStore }}>
-        {children}
-      </StoreContext.Provider>
-    );
-  }
-
-  return null;
+  return (
+    <>
+      <AppBoot ready={!!rootStore} />
+      {rootStore && (
+        <StoreContext.Provider value={{ ...rootStore }}>
+          {children}
+        </StoreContext.Provider>
+      )}
+    </>
+  );
 };
 
 export default StoreProvider;

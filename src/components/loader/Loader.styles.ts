@@ -5,6 +5,16 @@ const spin = keyframes`
   100% { transform: rotate(360deg); }
 `;
 
+const wrapIn = keyframes`
+  from { opacity: 0; }
+  to { opacity: 1; }
+`;
+
+const wrapOut = keyframes`
+  from { opacity: 1; }
+  to { opacity: 0; }
+`;
+
 export const LoaderWrapper = styled.div`
   position: fixed;
   inset: 0;
@@ -13,6 +23,12 @@ export const LoaderWrapper = styled.div`
   justify-content: center;
   background: var(--bg);
   z-index: 1000;
+  animation: ${wrapIn} 0.2s ease both;
+
+  &[data-exiting="true"] {
+    animation: ${wrapOut} 0.3s ease forwards;
+    pointer-events: none;
+  }
 `;
 
 export const LoaderCircle = styled.div`

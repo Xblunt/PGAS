@@ -3,6 +3,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        # адрес бэкенда «запекается» в образ на этапе сборки (rewrites next.config).
+        # переопределяется переменной окружения BACKEND_URL при `docker compose build`.
+        BACKEND_URL: ${BACKEND_URL:-http://backend:10000}
     ports:
       - "3000:3000"
     environment:

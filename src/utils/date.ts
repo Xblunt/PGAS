@@ -85,3 +85,26 @@ export const toDottedDate = (input: any): string => {
 
   return "";
 };
+
+/**
+ * RFC3339 -> «сегодня, 14:32» / «вчера, 09:05» / «12.03.2026, 09:05».
+ *
+ * Для ленты уведомлений: точное время нужно только у свежих записей, у старых
+ * достаточно даты. Некорректный вход -> "".
+ */
+export const toRelativeDateTime = (input: any): string => {
+  if (typeof input !== "string" || !input.trim()) return "";
+
+  const date = new Date(input);
+  if (Number.isNaN(date.getTime())) return "";
+
+  const time = date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const dayDiff = Math.round((startOfDay(new Date()) - startOfDay(date)) / 86_400_000);
+
+  if (dayDiff === 0) return `сегодня, ${time}`;
+  if (dayDiff === 1) return `вчера, ${time}`;
+
+  return `${date.toLocaleDateString("ru-RU")}, ${time}`;
+};

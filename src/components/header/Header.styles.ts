@@ -1,4 +1,9 @@
-import styled, { css } from 'styled-components';
+import styled, { css, keyframes } from 'styled-components';
+
+const headerIn = keyframes`
+  from { opacity: 0; transform: translateY(-100%); }
+  to { opacity: 1; transform: translateY(0); }
+`;
 
 export const HeaderContainer = styled.header`
   background: var(--surface);
@@ -11,6 +16,7 @@ export const HeaderContainer = styled.header`
   left: 0;
   right: 0;
   z-index: 1000;
+  animation: ${headerIn} 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
 `;
 
 export const HeaderContent = styled.div`
@@ -45,9 +51,10 @@ export const LogoContainer = styled.div`
 `;
 
 export const LogoImage = styled.img`
-  width: 32px;
-  height: 32px;
-  object-fit: contain;
+  height: 34px;
+  width: auto;
+  display: block;
+  flex-shrink: 0;
 `;
 
 export const LogoText = styled.span`
@@ -66,6 +73,14 @@ export const TabsContainer = styled.nav`
   display: flex;
   align-items: stretch;
   height: 100%;
+  /* Вкладок у администратора пять — на узком десктопе они прокручиваются,
+     а не выдавливают логотип и профиль. */
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 
   @media (max-width: 768px) {
     display: none;
@@ -83,6 +98,7 @@ export const TabItem = styled.div<{ $isActive: boolean }>`
   position: relative;
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   padding: 0 14px;
   cursor: pointer;
   border-radius: var(--radius-sm);
@@ -124,6 +140,17 @@ export const TabIndicator = styled.div`
 
 export const Spacer = styled.div`
   flex: 1;
+`;
+
+/**
+ * Слот колокольчика уведомлений. Отдельный контейнер, а не место внутри
+ * ProfileContainer: тот скрыт на мобильных, а уведомления нужны везде.
+ */
+export const NotificationSlot = styled.div`
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-right: 8px;
 `;
 
 export const ProfileContainer = styled.div`
@@ -196,10 +223,21 @@ export const MobileProfileActions = styled.div`
   }
 `;
 
-export const DropdownMenu = styled.div`
+const menuIn = keyframes`
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+`;
+
+const menuOut = keyframes`
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-6px) scale(0.97); }
+`;
+
+export const DropdownMenu = styled.div<{ $closing?: boolean }>`
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
+  transform-origin: top right;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -207,12 +245,12 @@ export const DropdownMenu = styled.div`
   width: 300px;
   z-index: 1001;
   padding: 6px;
-  animation: menuIn 0.14s ease;
+  animation: ${menuIn} 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 
-  @keyframes menuIn {
-    from { opacity: 0; transform: translateY(-4px) scale(0.98); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-  }
+  ${props => props.$closing && css`
+    animation: ${menuOut} 0.15s ease forwards;
+    pointer-events: none;
+  `}
 `;
 
 export const DropdownHeader = styled.div`
@@ -350,11 +388,21 @@ export const MobileMenuButton = styled.button<{ $isOpen: boolean }>`
   }
 `;
 
-export const MobileMenuContainer = styled.div`
-  position: fixed;
-  inset: 0;
-  z-index: 1100;
-  display: flex;
+const mmOverlayIn = keyframes`
+  from { opacity: 0; }
+  to { opacity: 1; }
+`;
+const mmOverlayOut = keyframes`
+  from { opacity: 1; }
+  to { opacity: 0; }
+`;
+const mmSlideIn = keyframes`
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+`;
+const mmSlideOut = keyframes`
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
 `;
 
 export const MobileMenuOverlay = styled.div`
@@ -362,12 +410,7 @@ export const MobileMenuOverlay = styled.div`
   inset: 0;
   background: rgba(0, 0, 0, 0.45);
   z-index: 1101;
-  animation: fadeIn 0.2s ease;
-
-  @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
+  animation: ${mmOverlayIn} 0.2s ease both;
 `;
 
 export const MobileMenuContent = styled.div`
@@ -382,12 +425,23 @@ export const MobileMenuContent = styled.div`
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-lg);
-  animation: slideInRight 0.24s ease;
+  animation: ${mmSlideIn} 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+`;
 
-  @keyframes slideInRight {
-    from { transform: translateX(100%); }
-    to { transform: translateX(0); }
-  }
+export const MobileMenuContainer = styled.div<{ $closing?: boolean }>`
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+
+  ${props => props.$closing && css`
+    ${MobileMenuOverlay} {
+      animation: ${mmOverlayOut} 0.22s ease forwards;
+    }
+    ${MobileMenuContent} {
+      animation: ${mmSlideOut} 0.24s ease forwards;
+    }
+  `}
 `;
 
 export const MobileMenuHeader = styled.div`

@@ -8,6 +8,21 @@ export type SimpleAchievement = {
     category_name: string;
     point_amount: number;
     comment: string;
+
+    // Причина отклонения от проверяющего. Заполнена только у отклонённых
+    // достижений: подтверждение и повторная подача её очищают.
+    review_comment?: string;
+
+    // Понижения баллов (см. модель Constant). base_point_amount — до всех
+    // понижений, point_amount — после.
+    //   decay_* — затухание за давность (decay_period == 0 -> не действует);
+    //   is_used / used_coefficient — штраф за то, что достижение уже учтено
+    //   в завершённом отборе (used_coefficient == 0 -> не действует).
+    base_point_amount?: number;
+    decay_coefficient?: number;
+    decay_period?: number;
+    is_used?: boolean;
+    used_coefficient?: number;
 };
 
 export interface AchievementSubCategoriesValue {
@@ -43,6 +58,19 @@ export interface UpdateAndViewAchievement {
     status?: string;
     achievement_date: string;
     subcategories: AchievementSubCategoriesViewValue[];
+
+    // Причина отклонения от проверяющего (пусто, если отказа не было).
+    review_comment?: string;
+
+    // Понижения баллов (см. модель Constant): point_amount — итог,
+    // base_point_amount — до понижений. decay_period == 0 / used_coefficient == 0
+    // означают, что соответствующее понижение не действует и показывать его не нужно.
+    point_amount?: number;
+    base_point_amount?: number;
+    decay_coefficient?: number;
+    decay_period?: number;
+    is_used?: boolean;
+    used_coefficient?: number;
 };
 
 export interface UserAchievement {
@@ -50,4 +78,15 @@ export interface UserAchievement {
     category_uuid: string;
     achievementQuantity: number;
     achievements: SimpleAchievement[];
+}
+
+/**
+ * Отображаемые значения status.display_value для достижений
+ * (бек отдаёт именно их, а не internal_value).
+ */
+export enum AchievementStatus {
+  UNAPPROVED = "Неподтвержденный",
+  APPROVED = "Подтвержденный",
+  DECLINED = "Отклонен",
+  USED = "Использован",
 }

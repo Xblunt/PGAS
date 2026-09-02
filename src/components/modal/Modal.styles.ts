@@ -15,7 +15,17 @@ const modalIn = keyframes`
   to { opacity: 1; transform: translateY(0) scale(1); }
 `;
 
-export const ModalOverlay = styled.div`
+const overlayOut = keyframes`
+  from { opacity: 1; }
+  to { opacity: 0; }
+`;
+
+const modalOut = keyframes`
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(6px) scale(0.98); }
+`;
+
+export const ModalOverlay = styled.div<{ $closing?: boolean }>`
   position: fixed;
   inset: 0;
   background: rgba(11, 13, 18, 0.55);
@@ -24,7 +34,12 @@ export const ModalOverlay = styled.div`
   justify-content: center;
   z-index: 1000;
   padding: 20px;
-  animation: ${overlayIn} 0.16s ease;
+  animation: ${overlayIn} 0.16s ease both;
+
+  ${props => props.$closing && css`
+    animation: ${overlayOut} 0.19s ease forwards;
+    pointer-events: none;
+  `}
 
   @media (max-width: 768px) {
     padding: 12px;
@@ -35,6 +50,7 @@ export const ModalOverlay = styled.div`
 export const ModalContainer = styled.div<{
   $fullWidth: boolean;
   $maxWidth?: number;
+  $closing?: boolean;
 }>`
   background: var(--surface);
   border: 1px solid var(--border);
@@ -45,11 +61,15 @@ export const ModalContainer = styled.div<{
   overflow: hidden;
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
-  animation: ${modalIn} 0.18s ease;
+  animation: ${modalIn} 0.18s ease both;
 
   ${props => css`
     width: ${props.$fullWidth ? '100%' : 'auto'};
     max-width: ${props.$maxWidth ? `${props.$maxWidth}px` : '500px'};
+  `}
+
+  ${props => props.$closing && css`
+    animation: ${modalOut} 0.19s ease forwards;
   `}
 
   @media (max-width: 768px) {
