@@ -4,7 +4,6 @@ import { saveAs } from "file-saver";
 import { StyledButton } from "./DefaultButton.styles";
 import { ButtonSize, ButtonType, ButtonVariant } from "@/models/types";
 import { User } from "@/models/User";
-import { toDottedDate } from "@/utils/date";
 
 export interface DefaultButtonProps {
   variant?: ButtonVariant;
@@ -18,6 +17,8 @@ export interface DefaultButtonProps {
   excelData?: User[];
   excelFileName?: string;
   exportToExcel?: boolean;
+  /** не выводить столбец «Верифицирован» (когда список уже отфильтрован) */
+  excelHideVerified?: boolean;
   onExportStart?: () => void;
   onExportComplete?: (fileName: string) => void;
   onExportError?: (error: string) => void;
@@ -52,16 +53,21 @@ const DefaultButton: React.FC<DefaultButtonProps> = (props) => {
 
       const worksheet = workbook.addWorksheet("Пользователи");
 
-      worksheet.columns = [
-        { header: "Имя", key: "name", width: 15 },
+      const columns: Partial<ExcelJS.Column>[] = [
         { header: "Фамилия", key: "second_name", width: 20 },
+        { header: "Имя", key: "name", width: 15 },
         { header: "Отчество", key: "patronymic", width: 20 },
-        { header: "№ зачетной книжки", key: "gradebook_number", width: 20 },
-        { header: "Дата рождения", key: "birth_date", width: 15 },
+        { header: "№ зачётной книжки", key: "gradebook_number", width: 20 },
         { header: "Email", key: "email", width: 25 },
-        { header: "Телефон", key: "phone_number", width: 15 },
-        { header: "Верифицирован", key: "valid", width: 12 }
+        { header: "Телефон", key: "phone_number", width: 18 },
+        { header: "Баллы", key: "points_amount", width: 10 },
       ];
+
+      if (!props.excelHideVerified) {
+        columns.push({ header: "Верифицирован", key: "valid", width: 14 });
+      }
+
+      worksheet.columns = columns;
 
       const headerRow = worksheet.getRow(1);
       headerRow.font = { bold: true };
@@ -72,16 +78,19 @@ const DefaultButton: React.FC<DefaultButtonProps> = (props) => {
       };
 
       props.excelData.forEach(user => {
-        worksheet.addRow({
-          name: user.name,
+        const row: Record<string, unknown> = {
           second_name: user.second_name,
+          name: user.name,
           patronymic: user.patronymic,
           gradebook_number: user.gradebook_number,
-          birth_date: formatDate(user.birth_date),
           email: user.email,
           phone_number: user.phone_number,
-          valid: user.valid ? "Да" : "Нет"
-        });
+          points_amount: user.points_amount ?? 0,
+        };
+        if (!props.excelHideVerified) {
+          row.valid = user.valid ? "Да" : "Нет";
+        }
+        worksheet.addRow(row);
       });
 
       const buffer = await workbook.xlsx.writeBuffer();
@@ -97,12 +106,6 @@ const DefaultButton: React.FC<DefaultButtonProps> = (props) => {
       console.error("Ошибка при экспорте в Excel:", error);
       props.onExportError?.("Ошибка при экспорте в Excel");
     }
-  };
-
-  const formatDate = (dateString?: string): string => {
-    if (!dateString) return "";
-    // строковое преобразование без сдвига часового пояса; "Invalid Date" не появится
-    return toDottedDate(dateString) || "";
   };
 
   return (

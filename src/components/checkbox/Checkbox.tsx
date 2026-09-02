@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState } from 'react';
-import { 
-  CheckboxContainer, 
-  CheckboxInput, 
-  Checkmark, 
-  CheckboxLabel 
+import React from 'react';
+import {
+  CheckboxContainer,
+  CheckboxInput,
+  Checkmark,
+  CheckboxLabel
 } from './Checkbox.styles';
 
 export interface CheckboxProps {
@@ -23,13 +23,9 @@ const Checkbox: React.FC<CheckboxProps> = ({
   onChange,
   className
 }) => {
-  const [isChecked, setIsChecked] = useState(checked);
-
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newChecked = e.target.checked;
-    setIsChecked(newChecked);
     if (onChange) {
-      onChange(newChecked);
+      onChange(e.target.checked);
     }
   };
 
@@ -37,11 +33,11 @@ const Checkbox: React.FC<CheckboxProps> = ({
     <CheckboxContainer className={className} $disabled={disabled}>
       <CheckboxInput
         type="checkbox"
-        checked={isChecked}
+        checked={checked}
         onChange={handleChange}
         disabled={disabled}
       />
-      <Checkmark $checked={isChecked} $disabled={disabled} />
+      <Checkmark $checked={checked} $disabled={disabled} />
       {label && (
         <CheckboxLabel $disabled={disabled}>
           {label}

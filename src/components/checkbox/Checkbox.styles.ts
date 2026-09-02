@@ -5,9 +5,18 @@ export const CheckboxContainer = styled.label<{
 }>`
   display: inline-flex;
   align-items: center;
-  cursor: ${props => props.$disabled ? 'not-allowed' : 'pointer'};
-  opacity: ${props => props.$disabled ? 0.5 : 1};
-  gap: 8px;
+  cursor: ${props => (props.$disabled ? 'not-allowed' : 'pointer')};
+  opacity: ${props => (props.$disabled ? 0.5 : 1)};
+  gap: 9px;
+  user-select: none;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border-radius: var(--radius-sm);
+  transition: background-color 0.12s ease;
+
+  &:hover {
+    background: ${props => (props.$disabled ? 'transparent' : 'var(--surface-hover)')};
+  }
 `;
 
 export const CheckboxInput = styled.input`
@@ -23,25 +32,35 @@ export const Checkmark = styled.span<{
   $disabled: boolean;
 }>`
   position: relative;
-  height: 20px;
-  width: 20px;
-  border: 2px solid var(--color-primary);
-  border-radius: 4px;
-  background-color: ${props => 
-    props.$checked ? 'var(--color-primary)' : 'transparent'};
-  transition: all 0.2s ease;
+  height: 19px;
+  width: 19px;
+  flex-shrink: 0;
+  border: 2px solid ${props => (props.$checked ? 'var(--accent)' : 'var(--border-strong)')};
+  border-radius: var(--radius-xs);
+  background-color: ${props => (props.$checked ? 'var(--accent)' : 'var(--surface)')};
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+
+  ${CheckboxInput}:focus-visible + & {
+    box-shadow: var(--focus-ring);
+  }
+
+  &:active {
+    transform: scale(0.9);
+  }
 
   &:after {
     content: "";
     position: absolute;
-    display: ${props => props.$checked ? 'block' : 'none'};
-    left: 4.5px;
-    top: 0;
+    left: 5px;
+    top: 1px;
     width: 5px;
     height: 10px;
-    border: solid white;
+    border: solid #fff;
     border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
+    transform-origin: center;
+    transform: rotate(45deg) scale(${props => (props.$checked ? 1 : 0)});
+    opacity: ${props => (props.$checked ? 1 : 0)};
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.12s ease;
   }
 `;
 
@@ -50,6 +69,5 @@ export const CheckboxLabel = styled.span<{
 }>`
   font-family: var(--fontfamily);
   font-size: 14px;
-  color: ${props => 
-    props.$disabled ? 'rgba(38, 48, 69, 0.5)' : 'var(--color-primary)'};
+  color: ${props => (props.$disabled ? 'var(--text-tertiary)' : 'var(--text)')};
 `;

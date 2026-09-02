@@ -29,9 +29,9 @@ export const FormLoaderCircle = styled.div`
     height: 32px;
     margin: 4px;
     border-radius: 50%;
-    border: 3px solid var(--color-primary);
-    border-color: var(--color-primary) transparent var(--color-primary) transparent;
-    animation: ${spin} 1.2s linear infinite;
+    border: 3px solid var(--accent);
+    border-color: var(--accent) transparent var(--accent) transparent;
+    animation: ${spin} 1.1s linear infinite;
   }
 
   @media (max-width: 768px) {

@@ -3,11 +3,12 @@
 import React, { useEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { useStores } from "@/hooks/useStores";
-import { SectionTitle, AchievementsBlock, DividerSpace } from "./page.styles";
+import { SectionTitle, AchievementsBlock, DividerSpace, StatsGrid } from "./page.styles";
 import { DropdownBlock } from "@/components/blocks";
 import DefaultBlock from "@/components/blocks/DefaultBlock/DefaultBlock";
 import { CreateAchievementForm } from "./components";
-import Loader from "@/components/loader";
+import { BlockLoader } from "@/components/loader";
+import EmptyState from "@/components/emptyState";
 import { UserService } from "@/services";
 import { transformToDropdownItems } from "@/utils/achievement";
 
@@ -61,24 +62,44 @@ const UserPage: React.FC = () => {
         setSelectedAchievementUuid(null);
     };
 
-    if (userStore.isLoading) return <Loader />;
+    const hasAnyAchievement = userStore.allAchievements.some(
+        (c) => (c.achievements?.length || 0) > 0
+    );
+
+    if (userStore.isLoading) {
+        return (
+            <div className="page">
+                <BlockLoader minHeight={110} />
+                <BlockLoader minHeight={260} />
+            </div>
+        );
+    }
 
     return (
         <div className="page">
-            <DefaultBlock
-                title={"Лидер рейтинга:"}
-                number={1}
-                primaryText={String(userStore.position?.leader_points || "0")}
-                secondaryText={"Баллов"}
-            />
-            <DefaultBlock
-                title={"Текущее место в рейтинге:"}
-                number={userStore.position?.current_pos || 0}
-                primaryText={String(userStore.position?.current_points || "0")}
-                secondaryText={"Баллов"}
-            />
+            <StatsGrid>
+                <DefaultBlock
+                    title={"Лидер рейтинга"}
+                    number={1}
+                    primaryText={String(userStore.position?.leader_points || "0")}
+                    secondaryText={"баллов"}
+                />
+                <DefaultBlock
+                    title={"Ваше место в рейтинге"}
+                    number={userStore.position?.current_pos || 0}
+                    primaryText={String(userStore.position?.current_points || "0")}
+                    secondaryText={"баллов"}
+                />
+            </StatsGrid>
 
             <SectionTitle>Ваши достижения</SectionTitle>
+
+            {!hasAnyAchievement && (
+                <EmptyState
+                    title="Пока достижений нет"
+                    text="Добавьте достижение в подходящем разделе ниже — оно появится здесь после проверки."
+                />
+            )}
 
             <AchievementsBlock>
                 {userStore.allAchievements.map((item, idx) => (

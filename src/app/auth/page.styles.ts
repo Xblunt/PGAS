@@ -10,148 +10,109 @@ export const AuthContainer = styled.div<AuthContainerProps>`
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  padding: ${props => props.$isSignUp ? '110px 40px 40px' : '110px'};
-  
+  padding: 48px 20px;
+  background:
+    radial-gradient(1100px 520px at 50% -10%, rgba(138, 114, 72, 0.12), transparent 70%),
+    var(--bg);
+
   @media (max-width: 768px) {
-    padding: ${props => props.$isSignUp ? '40px 20px 40px' : '110px 20px 40px'};
     align-items: flex-start;
+    padding: 72px 16px 40px;
   }
 `;
 
 export const AuthCard = styled.div`
-  background: var(--color-white);
-  border: 1px solid var(--color-primary);
-  border-radius: 12px;
-  padding: 40px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 40px 36px 32px;
   width: 100%;
-  max-width: 550px;
+  max-width: 440px;
   position: relative;
-  
+
   @media (max-width: 768px) {
-    padding: 32px 20px;
-    border-radius: 10px;
-    margin-top: 40px;
+    padding: 32px 20px 24px;
   }
 `;
 
 export const IconContainer = styled.div`
-  position: absolute;
-  top: -60px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100px;
-  height: 100px;
-  border-radius: 50%;
-  background: var(--color-white);
-  border: 1px solid var(--color-primary);
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 10;
-  
-  @media (max-width: 768px) {
-    width: 80px;
-    height: 80px;
-    top: -40px;
-  }
+  margin: 0 auto 18px;
 `;
 
 export const AuthIcon = styled.img`
-  width: 60px;
-  height: 60px;
+  width: 40px;
+  height: 40px;
   object-fit: contain;
-  
-  @media (max-width: 768px) {
-    width: 48px;
-    height: 48px;
-  }
 `;
 
 export const SystemTitle = styled.h2`
   font-family: var(--fontfamily);
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--color-primary);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
   text-align: center;
-  margin-bottom: 8px;
-  
-  position: relative;
-  padding-bottom: 20px;
-  
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 350px;
-    height: 2px;
-    background-color: var(--color-secondary);
-    border-radius: 2px;
-  }
-  
+  margin: 0;
+
   @media (max-width: 768px) {
-    font-size: 20px;
-    padding-bottom: 16px;
-    margin-bottom: 6px;
-    
-    &::after {
-      width: 280px;
-    }
+    font-size: 19px;
   }
+`;
+
+export const SystemSubtitle = styled.p`
+  font-family: var(--fontfamily);
+  font-size: 14px;
+  color: var(--text-secondary);
+  text-align: center;
+  margin: 6px 0 0;
 `;
 
 export const Title = styled.h1`
   font-family: var(--fontfamily);
-  font-size: 26px;
-  font-weight: 600;
-  color: var(--color-primary);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
   text-align: center;
-  margin-bottom: 32px;
-  
-  @media (max-width: 768px) {
-    font-size: 22px;
-    margin-bottom: 24px;
-  }
+  margin-bottom: 24px;
 `;
 
 export const Form = styled.form`
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  margin-top: 40px;
-  
-  @media (max-width: 768px) {
-    gap: 16px;
-    margin-top: 32px;
-  }
+  gap: 16px;
+  margin-top: 28px;
 `;
 
 export const SubmitButton = styled(DefaultButton)`
-  margin-top: 10px;
+  margin-top: 6px;
+  height: 44px;
+  font-size: 16px;
 `;
 
 export const SwitchFormText = styled.p`
   font-family: var(--fontfamily);
   font-size: 14px;
-  color: var(--color-primary);
+  color: var(--text-secondary);
   text-align: center;
-  margin-top: 20px;
-  
-  @media (max-width: 768px) {
-    font-size: 13px;
-    margin-top: 16px;
-    line-height: 1.4;
-  }
+  margin-top: 18px;
 `;
 
 export const SwitchLink = styled.span`
-  color: var(--color-primary);
-  text-decoration: underline;
+  color: var(--accent);
+  font-weight: 600;
   cursor: pointer;
-  font-weight: 500;
-  
+
   &:hover {
-    opacity: 0.8;
+    text-decoration: underline;
   }
 `;

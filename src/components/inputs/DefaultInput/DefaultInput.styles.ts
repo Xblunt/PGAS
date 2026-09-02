@@ -5,8 +5,8 @@ export const InputWrapper = styled.div<{
 }>`
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  
+  gap: 6px;
+
   ${props => props.$fullWidth && css`
     width: 100%;
   `}
@@ -17,9 +17,10 @@ export const InputLabel = styled.label<{
   $disabled?: boolean;
 }>`
   font-family: var(--fontfamily);
-  font-size: 14px;
-  font-weight: 500;
-  color: ${props => props.$hasError ? 'var(--error)' : (props.$disabled ? 'rgba(38, 48, 69, 0.5)' : 'var(--color-primary)')};
+  font-size: 13px;
+  font-weight: 600;
+  color: ${props =>
+    props.$hasError ? 'var(--danger)' : props.$disabled ? 'var(--text-tertiary)' : 'var(--text-secondary)'};
 `;
 
 export const StyledInput = styled.input<{
@@ -27,30 +28,35 @@ export const StyledInput = styled.input<{
   $fullWidth: boolean;
 }>`
   font-family: var(--fontfamily);
-  font-size: 16px;
-  padding: 12px 16px;
-  border: 1px solid;
-  border-color: ${props => props.$hasError ? 'var(--error)' : 'var(--color-primary)'};
-  border-radius: 6px;
+  font-size: 15px;
+  padding: 11px 14px;
+  border: 1px solid ${props => (props.$hasError ? 'var(--danger)' : 'var(--border-strong)')};
+  border-radius: var(--radius-sm);
   outline: none;
-  background: var(--color-white);
-  color: var(--color-primary);
-  transition: all 0.2s ease;
-  
+  background: var(--surface);
+  color: var(--text);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+
   ${props => props.$fullWidth && css`
     width: 100%;
   `}
-  
+
   &::placeholder {
-    color: rgba(38, 48, 69, 0.5);
+    color: var(--text-tertiary);
   }
-  
+
+  &:hover:not(:disabled):not(:focus) {
+    border-color: ${props => (props.$hasError ? 'var(--danger)' : 'var(--text-tertiary)')};
+  }
+
   &:focus {
-    opacity: 0.8;
+    border-color: ${props => (props.$hasError ? 'var(--danger)' : 'var(--accent)')};
+    box-shadow: ${props => (props.$hasError ? 'var(--focus-ring-danger)' : 'var(--focus-ring)')};
   }
-  
+
   &:disabled {
-    opacity: 0.5;
+    background: var(--surface-2);
+    color: var(--text-secondary);
     cursor: not-allowed;
   }
 `;
@@ -58,26 +64,27 @@ export const StyledInput = styled.input<{
 export const ErrorText = styled.span`
   font-family: var(--fontfamily);
   font-size: 12px;
-  color: var(--error);
-  margin-top: 2px;
+  color: var(--danger);
 `;
 
 export const PasswordToggle = styled.button`
   position: absolute;
-  right: 12px;
+  right: 10px;
   top: 50%;
   transform: translateY(-50%);
   background: none;
   border: none;
+  border-radius: var(--radius-xs);
   cursor: pointer;
-  font-size: 14px;
-  color: var(--color-primary);
-  padding: 0;
-  
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  padding: 4px 6px;
+
   &:hover {
-    opacity: 0.8;
+    background: var(--accent-soft);
   }
-  
+
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
@@ -88,21 +95,17 @@ export const ChangePasswordLink = styled.button<{
   disabled?: boolean;
 }>`
   font-family: var(--fontfamily);
-  font-size: 12px;
-  color: ${props => props.disabled ? 'var(--color-primary-disabled)' : 'var(--color-blue)'};
+  font-size: 13px;
+  font-weight: 600;
+  color: ${props => (props.disabled ? 'var(--text-tertiary)' : 'var(--accent)')};
   background: none;
   border: none;
   text-align: left;
   padding: 0;
-  margin-top: 2px;
-  cursor: ${props => props.disabled ? 'not-allowed' : 'pointer'};
-  
+  align-self: flex-start;
+  cursor: ${props => (props.disabled ? 'not-allowed' : 'pointer')};
+
   &:hover {
-    text-decoration: ${props => props.disabled ? 'none' : 'underline'};
-    opacity: ${props => props.disabled ? 1 : 0.8};
-  }
-  
-  &:active {
-    opacity: ${props => props.disabled ? 1 : 0.6};
+    text-decoration: ${props => (props.disabled ? 'none' : 'underline')};
   }
 `;

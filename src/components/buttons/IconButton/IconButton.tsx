@@ -7,6 +7,7 @@ export interface IconButtonProps {
   className?: string;
   onClick?: (e: any) => void;
   disabled?: boolean;
+  tone?: 'default' | 'success' | 'danger';
 }
 
 const IconButton: React.FC<IconButtonProps> = (props) => {
@@ -18,6 +19,7 @@ const IconButton: React.FC<IconButtonProps> = (props) => {
   return (
     <StyledIconButton
       $size={props.size || 50}
+      $tone={props.tone || 'default'}
       className={props.className}
       onClick={handleClick}
       disabled={props.disabled}

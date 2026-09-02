@@ -12,10 +12,10 @@ export const ToolbarContainer = styled.div`
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: 20px 0;
+    padding: 4px 0 12px;
 
     @media (max-width: 768px) {
-        padding: 14px 0;
+        padding: 4px 0 10px;
         gap: 12px;
     }
 `;
@@ -23,14 +23,9 @@ export const ToolbarContainer = styled.div`
 export const ToolbarTitle = styled.h1`
     margin: 0;
     font-family: var(--fontfamily);
-    font-size: 20px;
+    font-size: 16px;
     font-weight: 700;
-    color: var(--color-primary);
-
-    @media (max-width: 768px) {
-        font-size: 20px;
-        text-align: center;
-    }
+    color: var(--text);
 `;
 
 export const ToolbarActions = styled.div`
@@ -38,37 +33,33 @@ export const ToolbarActions = styled.div`
     align-items: center;
     gap: 12px;
     flex-shrink: 0;
-
-    @media (max-width: 768px) {
-        justify-content: center;
-        flex-wrap: wrap;
-    }
 `;
 
 export const InputContainer = styled.div`
     display: flex;
     align-items: center;
-    width: 90%;
+    width: 100%;
     max-width: 600px;
-    background: var(--color-white);
-    border: 1px solid var(--color-border);
-    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
     overflow: hidden;
-    height: 40px;
+    height: 42px;
 `;
 
 export const NameInput = styled.input`
     flex: 7;
     border: none;
     outline: none;
-    padding: 0 12px;
+    padding: 0 14px;
     font-family: var(--fontfamily);
-    font-size: 16px;
+    font-size: 15px;
     background: transparent;
+    color: var(--text);
     width: 70%;
-    
+
     &::placeholder {
-        color: var(--color-text-secondary);
+        color: var(--text-tertiary);
     }
 `;
 
@@ -78,25 +69,27 @@ export const PointsInput = styled.input`
     outline: none;
     padding: 0 12px;
     font-family: var(--fontfamily);
-    font-size: 16px;
+    font-size: 15px;
+    font-weight: 600;
     background: transparent;
+    color: var(--text);
     width: 20%;
     text-align: center;
-    
+
     &::-webkit-outer-spin-button,
     &::-webkit-inner-spin-button {
         -webkit-appearance: none;
         margin: 0;
     }
-    
+
     &[type=number] {
         -moz-appearance: textfield;
     }
 `;
 
 export const Divider = styled.span`
-    color: var(--color-border);
-    padding: 0 8px;
+    color: var(--border-strong);
+    padding: 0 4px;
     font-weight: 300;
     user-select: none;
 `;
@@ -114,32 +107,34 @@ export const MinusIcon = styled.span`
 `;
 
 export const ItemsList = styled.div`
-    border: 1px solid var(--color-primary);
-    border-radius: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
     overflow: hidden;
+    background: var(--surface);
 `;
 
 export const ItemRow = styled.div`
     display: flex;
     align-items: center;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--color-border);
-    background: var(--color-white);
-    
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--divider);
+    background: var(--surface);
+
     &:last-child {
         border-bottom: none;
     }
-    
+
     &:hover {
-        background: var(--color-toned);
+        background: var(--surface-hover);
     }
 `;
 
 export const ItemName = styled.div`
     flex: 7;
     font-family: var(--fontfamily);
-    font-size: 16px;
-    color: var(--color-primary);
+    font-size: 15px;
+    color: var(--text);
     padding-right: 12px;
     width: 70%;
 `;
@@ -147,32 +142,32 @@ export const ItemName = styled.div`
 export const ItemPoints = styled.div`
     flex: 2;
     font-family: var(--fontfamily);
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 600;
-    color: var(--color-primary);
+    color: var(--text);
     text-align: center;
     width: 20%;
 `;
 
 export const RemoveButton = styled.button`
     flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    border: 1px solid var(--color-error);
-    background: var(--color-white);
-    color: var(--color-error);
-    border-radius: 6px;
+    width: 38px;
+    height: 38px;
+    border: none;
+    background: var(--danger-soft);
+    color: var(--danger);
+    border-radius: var(--radius-xs);
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.2s ease;
-    
+    transition: background-color 0.15s ease, color 0.15s ease;
+
     &:hover {
-        background: var(--color-error);
-        color: var(--color-white);
+        background: var(--danger);
+        color: #fff;
     }
-    
+
     &:active {
         transform: scale(0.95);
     }
@@ -181,15 +176,14 @@ export const RemoveButton = styled.button`
 export const DebugInfo = styled.div`
     margin-top: 20px;
     padding: 12px;
-    background: var(--color-toned);
-    border-radius: 12px;
+    background: var(--surface-2);
+    border-radius: var(--radius-sm);
     font-family: monospace;
     font-size: 12px;
-    color: var(--color-text-secondary);
+    color: var(--text-secondary);
 `;
 
 export const Placeholder = styled.span`
-    color: var(--color-text-secondary);
-    opacity: 0.6;
+    color: var(--text-tertiary);
     font-style: italic;
 `;

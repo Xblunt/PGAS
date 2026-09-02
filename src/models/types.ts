@@ -2,7 +2,10 @@ import { User } from '@/models/User';
 
 export enum ButtonVariant {
     PRIMARY = "primary",
-    OUTLINE = "outline"
+    OUTLINE = "outline",
+    GHOST = "ghost",
+    DANGER = "danger",
+    TEXT = "text"
 }
 
 export enum ButtonSize {
@@ -28,6 +31,7 @@ export interface ButtonAction {
     excelData?: User[];
     excelFileName?: string;
     exportToExcel?: boolean;
+    excelHideVerified?: boolean;
     onExportStart?: () => void;
     onExportComplete?: (fileName: string) => void;
     onExportError?: (error: string) => void;

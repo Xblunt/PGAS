@@ -1,60 +1,71 @@
 import styled, { css } from 'styled-components';
 
 export const HeaderContainer = styled.header`
-  background: var(--color-toned);
-  border-bottom: 1px solid var(--color-primary);
-  height: 90px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow-xs);
+  height: var(--header-height);
   width: 100%;
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: 1000;
-
-  @media (max-width: 768px) {
-    height: 70px;
-  }
 `;
 
 export const HeaderContent = styled.div`
   display: flex;
   align-items: center;
-  justify-content: space-between;
   height: 100%;
-  padding: 0 30px;
+  max-width: 1280px;
+  padding: 0 16px;
   margin: 0 auto;
-  gap: 32px;
+  gap: 20px;
 
   @media (max-width: 768px) {
-    padding: 0 20px;
-    gap: 16px;
+    padding: 0 12px;
+    gap: 10px;
   }
 `;
 
 export const LogoContainer = styled.div`
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 10px;
   cursor: pointer;
-  transition: opacity 0.2s ease;
   flex-shrink: 0;
-`;
+  border-radius: var(--radius-sm);
+  padding: 4px 6px;
+  margin-left: -6px;
+  transition: background-color 0.15s ease;
 
-export const LogoImage = styled.img`
-  width: 50px;
-  height: 50px;
-  object-fit: contain;
-
-  @media (max-width: 768px) {
-    width: 40px;
-    height: 40px;
+  &:hover {
+    background: var(--surface-hover);
   }
 `;
 
-export const TabsContainer = styled.div`
-  flex: 1;
+export const LogoImage = styled.img`
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+`;
+
+export const LogoText = styled.span`
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--brand-navy);
+  white-space: nowrap;
+
+  @media (max-width: 420px) {
+    display: none;
+  }
+`;
+
+export const TabsContainer = styled.nav`
   display: flex;
-  justify-content: center;
+  align-items: stretch;
+  height: 100%;
 
   @media (max-width: 768px) {
     display: none;
@@ -63,54 +74,56 @@ export const TabsContainer = styled.div`
 
 export const TabsWrapper = styled.div`
   display: flex;
-  background: var(--color-toned);
-  border-radius: 8px;
-  padding: 8px;
+  align-items: stretch;
+  height: 100%;
+  gap: 4px;
 `;
 
 export const TabItem = styled.div<{ $isActive: boolean }>`
   position: relative;
-  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
   cursor: pointer;
-  border-radius: 6px;
-  transition: all 0.2s ease;
-  background: ${props => props.$isActive ? 'var(--color-primary)' : 'transparent'};
+  border-radius: var(--radius-sm);
+  margin: 8px 0;
 
   &:hover {
-    background: var(--color-primary);
+    background: var(--surface-hover);
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: -8px;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--accent);
+    opacity: ${props => (props.$isActive ? 1 : 0)};
+    transition: opacity 0.15s ease;
   }
 `;
 
 export const TabLabel = styled.div<{ $isActive: boolean }>`
-  font-family: var(--fontfamily);
-  font-size: 16px;
-  font-weight: 500;
-  color: ${props => props.$isActive ? 'var(--color-white)' : 'var(--color-primary)'};
-  transition: color 0.2s ease;
-
-  ${TabItem}:hover & {
-    color: var(--color-white);
-  }
+  font-size: 15px;
+  font-weight: ${props => (props.$isActive ? 600 : 500)};
+  color: ${props => (props.$isActive ? 'var(--text)' : 'var(--text-secondary)')};
+  white-space: nowrap;
 `;
 
+/* оставлены для обратной совместимости с разметкой Header.tsx */
 export const TabDivider = styled.div`
-  width: 2px;
-  height: 24px;
-  background-color: var(--color-primary);
-  opacity: 0.3;
-  align-self: center;
-  margin: 0 -2px;
+  display: none;
 `;
 
 export const TabIndicator = styled.div`
-  position: absolute;
-  bottom: -4px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 20px;
-  height: 3px;
-  background: var(--color-white);
-  border-radius: 2px;
+  display: none;
+`;
+
+export const Spacer = styled.div`
+  flex: 1;
 `;
 
 export const ProfileContainer = styled.div`
@@ -124,36 +137,46 @@ export const ProfileContainer = styled.div`
   }
 `;
 
-export const ProfileButton = styled.div<{ $isOpen: boolean }>`
+export const ProfileButton = styled.button<{ $isOpen: boolean }>`
   display: flex;
   align-items: center;
+  gap: 6px;
   cursor: pointer;
-  border-radius: 12px;
-  transition: all 0.2s ease;
-  position: relative;
-  padding: 8px;
-
-  ${({ $isOpen }) => $isOpen && css`
-    background: rgba(38, 49, 69, 0.06);
-  `}
+  border: none;
+  border-radius: var(--radius-pill);
+  background: ${props => (props.$isOpen ? 'var(--surface-active)' : 'var(--surface-2)')};
+  padding: 3px;
+  transition: background-color 0.15s ease;
 
   &:hover {
-    background: rgba(38, 49, 69, 0.06);
+    background: var(--surface-active);
   }
 `;
 
+export const Avatar = styled.div`
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  flex-shrink: 0;
+  text-transform: uppercase;
+  user-select: none;
+`;
+
+/* legacy alias — Header.tsx может ссылаться на ProfileIcon */
 export const ProfileIcon = styled.div`
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--color-primary);
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  flex-shrink: 0;
-
 
   svg {
     width: 20px;
@@ -167,8 +190,9 @@ export const MobileProfileActions = styled.div`
   @media (max-width: 768px) {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 6px;
     flex-shrink: 0;
+    margin-left: auto;
   }
 `;
 
@@ -176,55 +200,132 @@ export const DropdownMenu = styled.div`
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
-  background: var(--color-white);
-  border: 1px solid var(--color-primary);
-  border-radius: 12px;
-  min-width: 280px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  width: 300px;
   z-index: 1001;
-  padding: 20px;
+  padding: 6px;
+  animation: menuIn 0.14s ease;
+
+  @keyframes menuIn {
+    from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
 `;
 
 export const DropdownHeader = styled.div`
-  margin-bottom: 30px;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 12px 16px;
+  border-bottom: 1px solid var(--divider);
+  margin-bottom: 6px;
 `;
 
-export const DropdownTitle = styled.div`
-  font-family: var(--fontfamily);
-  font-size: 20px;
+export const DropdownHeaderAvatar = styled.div`
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--accent);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
   font-weight: 700;
-  color: var(--color-primary);
-  margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 `;
 
-export const DropdownSubtitle = styled.div`
-  font-family: var(--fontfamily);
-  font-size: 14px;
-  color: var(--color-secondary);
+export const DropdownName = styled.div`
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.25;
+  word-break: break-word;
 `;
 
-export const DropdownButtons = styled.div`
+export const DropdownRole = styled.div`
+  display: inline-flex;
+  align-items: center;
+  margin-top: 5px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+`;
+
+export const MenuList = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 2px;
+  padding: 2px;
 `;
 
-export const ButtonWrapper = styled.div`
+export const MenuItem = styled.button<{ $danger?: boolean }>`
   display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--fontfamily);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  color: ${props => (props.$danger ? "var(--danger)" : "var(--text)")};
+  transition: background-color 0.12s ease;
+
+  &:hover {
+    background: ${props => (props.$danger ? "var(--danger-soft)" : "var(--surface-hover)")};
+  }
+  &:active {
+    background: ${props => (props.$danger ? "var(--danger-soft)" : "var(--surface-active)")};
+  }
+`;
+
+export const MenuIcon = styled.span`
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: inline-flex;
+  color: inherit;
+
+  svg { width: 18px; height: 18px; }
+  svg [stroke] { stroke: currentColor; }
+`;
+
+export const MenuDivider = styled.div`
+  height: 1px;
+  background: var(--divider);
+  margin: 4px 6px;
 `;
 
 export const MobileMenuButton = styled.button<{ $isOpen: boolean }>`
   display: none;
   flex-direction: column;
-  justify-content: space-between;
-  width: 30px;
-  height: 24px;
+  justify-content: center;
+  gap: 5px;
+  width: 40px;
+  height: 40px;
   background: transparent;
   border: none;
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  padding: 0;
-  position: relative;
+  padding: 9px;
   z-index: 1002;
+
+  &:hover {
+    background: var(--surface-hover);
+  }
 
   @media (max-width: 768px) {
     display: flex;
@@ -232,52 +333,41 @@ export const MobileMenuButton = styled.button<{ $isOpen: boolean }>`
 
   span {
     width: 100%;
-    height: 3px;
-    background-color: var(--color-primary);
+    height: 2px;
+    background-color: var(--text);
     border-radius: 2px;
-    transition: all 0.3s ease;
-    
+    transition: all 0.25s ease;
+
     &:nth-child(1) {
-      transform-origin: left center;
-      ${({ $isOpen }) => $isOpen && css`
-        transform: rotate(45deg) translateY(-2px);
-      `}
+      ${({ $isOpen }) => $isOpen && css`transform: rotate(45deg) translate(4px, 5px);`}
     }
-    
     &:nth-child(2) {
-      opacity: 1;
-      ${({ $isOpen }) => $isOpen && css`
-        opacity: 0;
-      `}
+      ${({ $isOpen }) => $isOpen && css`opacity: 0;`}
     }
-    
     &:nth-child(3) {
-      transform-origin: left center;
-      ${({ $isOpen }) => $isOpen && css`
-        transform: rotate(-45deg) translateY(2px);
-      `}
+      ${({ $isOpen }) => $isOpen && css`transform: rotate(-45deg) translate(4px, -5px);`}
     }
   }
 `;
 
 export const MobileMenuContainer = styled.div`
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   z-index: 1100;
   display: flex;
 `;
 
 export const MobileMenuOverlay = styled.div`
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
   z-index: 1101;
+  animation: fadeIn 0.2s ease;
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
 `;
 
 export const MobileMenuContent = styled.div`
@@ -285,21 +375,18 @@ export const MobileMenuContent = styled.div`
   top: 0;
   right: 0;
   bottom: 0;
-  width: 320px;
-  max-width: 85%;
-  background: var(--color-white);
+  width: 300px;
+  max-width: 84%;
+  background: var(--surface);
   z-index: 1102;
   display: flex;
   flex-direction: column;
-  animation: slideInRight 0.3s ease;
+  box-shadow: var(--shadow-lg);
+  animation: slideInRight 0.24s ease;
 
   @keyframes slideInRight {
-    from {
-      transform: translateX(100%);
-    }
-    to {
-      transform: translateX(0);
-    }
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
   }
 `;
 
@@ -307,147 +394,144 @@ export const MobileMenuHeader = styled.div`
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding: 20px 16px;
-  border-bottom: 1px solid var(--color-primary);
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--divider);
 `;
 
 export const MobileMenuCloseButton = styled.button`
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   background: transparent;
   border: none;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   position: relative;
   padding: 0;
 
+  &:hover {
+    background: var(--surface-hover);
+  }
+
   span {
     position: absolute;
     top: 50%;
-    left: 0;
-    width: 100%;
+    left: 8px;
+    right: 8px;
     height: 2px;
-    background-color: var(--color-primary);
+    background-color: var(--text);
     border-radius: 1px;
-    
-    &:nth-child(1) {
-      transform: rotate(45deg);
-    }
-    
-    &:nth-child(2) {
-      transform: rotate(-45deg);
-    }
+
+    &:nth-child(1) { transform: rotate(45deg); }
+    &:nth-child(2) { transform: rotate(-45deg); }
   }
 `;
 
 export const MobileTabsContainer = styled.div`
   display: flex;
   flex-direction: column;
-  padding: 20px 0;
+  padding: 8px;
   flex: 1;
   overflow-y: auto;
 `;
 
 export const MobileTabItem = styled.div<{ $isActive: boolean }>`
-  position: relative;
-  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  padding: 13px 14px;
   cursor: pointer;
-  transition: all 0.2s ease;
-  background: ${props => props.$isActive ? 'var(--color-toned)' : 'transparent'};
-  border-left: 4px solid ${props => props.$isActive ? 'var(--color-primary)' : 'transparent'};
+  border-radius: var(--radius-sm);
+  background: ${props => (props.$isActive ? 'var(--accent-soft)' : 'transparent')};
 
   &:hover {
-    background: var(--color-toned);
-  }
-
-  .active-indicator {
-    position: absolute;
-    left: 8px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 8px;
-    height: 8px;
-    background: var(--color-primary);
-    border-radius: 50%;
+    background: ${props => (props.$isActive ? 'var(--accent-soft)' : 'var(--surface-hover)')};
   }
 `;
 
 export const MobileTabLabel = styled.div<{ $isActive: boolean }>`
-  font-family: var(--fontfamily);
-  font-size: 16px;
-  font-weight: ${props => props.$isActive ? '700' : '500'};
-  color: ${props => props.$isActive ? 'var(--color-primary)' : 'var(--color-primary)'};
+  font-size: 15px;
+  font-weight: ${props => (props.$isActive ? 600 : 500)};
+  color: ${props => (props.$isActive ? 'var(--accent)' : 'var(--text)')};
 `;
 
 export const MobileProfileSection = styled.div`
-  padding: 20px 16px;
-  border-top: 1px solid var(--color-primary);
-  background: var(--color-toned);
+  padding: 14px;
+  border-top: 1px solid var(--divider);
 
   .profile-buttons {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
   }
 `;
 
 export const MobileProfileInfo = styled.div`
   display: flex;
-  flex-direction: column;
   align-items: center;
-  text-align: center;
-  margin-bottom: 20px;
+  gap: 12px;
+  margin-bottom: 14px;
 `;
 
 export const MobileProfileName = styled.div`
-  font-family: var(--fontfamily);
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--color-primary);
-  margin-bottom: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
 `;
 
 export const MobileProfileSubtitle = styled.div`
-  font-family: var(--fontfamily);
-  font-size: 14px;
-  color: var(--color-secondary);
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 1px;
+`;
+
+export const MobileAvatar = styled.div`
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 600;
+  flex-shrink: 0;
+  text-transform: uppercase;
 `;
 
 export const MobileProfileIcon = styled.div`
   width: 40px;
   height: 40px;
-  border: 1px solid var(--color-primary);
   border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s ease;
   flex-shrink: 0;
-
-  &:hover {
-    background: rgba(38, 49, 69, 0.06);
-  }
 
   svg {
     width: 20px;
     height: 20px;
   }
+
+  svg path { stroke: #fff; }
 `;
 
 export const MobileLogoutButton = styled.div`
   width: 40px;
   height: 40px;
-  border: 1px solid var(--color-primary);
   border-radius: 50%;
+  background: var(--surface-2);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s ease;
   flex-shrink: 0;
+  transition: background-color 0.15s ease;
 
   &:hover {
-    background: rgba(38, 49, 69, 0.06);
+    background: var(--surface-active);
   }
 
   svg {

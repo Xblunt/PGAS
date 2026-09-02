@@ -1,17 +1,29 @@
 import styled from "styled-components";
 
+export const StatsGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
 export const SectionTitle = styled.h2`
-  margin: 0 0 -10px 0;
+  margin: 8px 0 0;
   font-family: var(--fontfamily);
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
-  color: var(--color-primary);
+  letter-spacing: -0.01em;
+  color: var(--text);
 `;
 
 export const InfoCard = styled.div`
-  background: var(--color-white);
-  border: 1px solid var(--color-primary);
-  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
   padding: 16px 18px;
   display: flex;
   align-items: center;
@@ -19,22 +31,25 @@ export const InfoCard = styled.div`
 `;
 
 export const RankBox = styled.div`
-  width: 54px;
-  height: 54px;
-  border: 1px solid var(--color-primary);
-  border-radius: 10px;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-sm);
+  background: var(--rank-soft);
+  color: var(--rank-strong);
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--fontfamily);
   font-size: 20px;
   font-weight: 700;
-  color: var(--color-primary);
   flex-shrink: 0;
 `;
 
-export const AchievementsBlock = styled.div``;
+export const AchievementsBlock = styled.div`
+  display: flex;
+  flex-direction: column;
+`;
 
 export const DividerSpace = styled.div`
-  height: 14px;
+  height: 12px;
 `;

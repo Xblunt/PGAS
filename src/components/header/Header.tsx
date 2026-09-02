@@ -6,21 +6,24 @@ import {
   HeaderContent,
   LogoContainer,
   LogoImage,
-  TabDivider,
+  LogoText,
   TabsContainer,
   TabsWrapper,
   TabItem,
   TabLabel,
-  TabIndicator,
+  Spacer,
   ProfileContainer,
   ProfileButton,
-  ProfileIcon,
+  Avatar,
   DropdownMenu,
   DropdownHeader,
-  DropdownTitle,
-  DropdownSubtitle,
-  DropdownButtons,
-  ButtonWrapper,
+  DropdownHeaderAvatar,
+  DropdownName,
+  DropdownRole,
+  MenuList,
+  MenuItem,
+  MenuIcon,
+  MenuDivider,
   MobileMenuButton,
   MobileMenuContainer,
   MobileMenuOverlay,
@@ -34,7 +37,7 @@ import {
   MobileProfileInfo,
   MobileProfileName,
   MobileProfileSubtitle,
-  MobileProfileIcon,
+  MobileAvatar,
   MobileLogoutButton,
   MobileProfileActions,
 } from "./Header.styles";
@@ -43,24 +46,27 @@ import DefaultButton from "../buttons/DefaultButton";
 import { usePathname, useRouter } from "next/navigation";
 import { ButtonSize, ButtonVariant } from "@/models/types";
 import { useStores } from "@/hooks/useStores";
-
-const profileIcon = `
-<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M12 12C14.2091 12 16 10.2091 16 8C16 5.79086 14.2091 4 12 4C9.79086 4 8 5.79086 8 8C8 10.2091 9.79086 12 12 12Z" stroke="var(--color-primary)" stroke-width="2"/>
-  <path d="M20 21C20 17.134 16.4183 14 12 14C7.58172 14 4 17.134 4 21" stroke="var(--color-primary)" stroke-width="2"/>
-</svg>
-`;
+import { ProfileService } from "@/services";
+import { initials as toInitials, initialsFromName, fullName, shortName } from "@/utils/name";
 
 const logoutIcon = `
 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M15 16L20 12L15 8" stroke="var(--color-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M9 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V5C3 4.46957 3.21071 3.96086 3.58579 3.58579C3.96086 3.21071 4.46957 3 5 3H9" stroke="var(--color-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M20 12H9" stroke="var(--color-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M15 16L20 12L15 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M9 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V5C3 4.46957 3.21071 3.96086 3.58579 3.58579C3.96086 3.21071 4.46957 3 5 3H9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 12H9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
+const accountIcon = `
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M12 12C14.2091 12 16 10.2091 16 8C16 5.79086 14.2091 4 12 4C9.79086 4 8 5.79086 8 8C8 10.2091 9.79086 12 12 12Z" stroke="currentColor" stroke-width="2"/>
+  <path d="M20 20C20 16.6863 16.4183 14 12 14C7.58172 14 4 16.6863 4 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
 </svg>
 `;
 
 const Header: React.FC = observer(() => {
-  const { authStore } = useStores();
+  const { authStore, profileStore } = useStores();
+  const profileService = ProfileService.getInstance();
   const [isDropdownOpen, setIsDropdownOpen] = useState<boolean>(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const pathname = usePathname();
@@ -69,10 +75,29 @@ const Header: React.FC = observer(() => {
   const mobileMenuRef = useRef<HTMLDivElement>(null);
 
   const root = authStore.isAdmin;
-  const username = authStore.userName || null;
+  const profile = profileStore.profile;
+
+  // отображаемое имя и инициалы: берём из профиля (Фамилия/Имя),
+  // пока он не загружен — парсим строку из токена
+  const username = profile
+    ? fullName(profile) || authStore.userName || null
+    : authStore.userName || null;
+  // короткое "Имя Фамилия" для меню
+  const menuName = profile
+    ? shortName(profile) || username
+    : username;
+  const initials = profile
+    ? toInitials(profile.second_name, profile.name)
+    : initialsFromName(authStore.userName);
+  const roleLabel = root ? "Администратор" : "Пользователь";
 
   useEffect(() => {
-    // синхронизация между вкладками (логин/логаут в другой вкладке)
+    if (authStore.isAuthenticated && !profileStore.profile && !profileStore.isLoading) {
+      profileService.getProfile().catch(() => {});
+    }
+  }, [authStore.isAuthenticated, profileStore.profile, profileStore.isLoading]);
+
+  useEffect(() => {
     const handleStorageChange = () => authStore.hydrateFromStorage();
     window.addEventListener("storage", handleStorageChange);
     return () => window.removeEventListener("storage", handleStorageChange);
@@ -82,7 +107,6 @@ const Header: React.FC = observer(() => {
     if (!isMobileMenuOpen) return;
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-
     return () => {
       document.body.style.overflow = originalOverflow;
     };
@@ -97,31 +121,22 @@ const Header: React.FC = observer(() => {
         setIsMobileMenuOpen(false);
       }
     };
-
     document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   useEffect(() => {
     setIsMobileMenuOpen(false);
+    setIsDropdownOpen(false);
   }, [pathname]);
 
-  const handleLogoClick = () => {
-    router.push("/");
-  };
-
-  const handleTabClick = (url: string) => {
-    router.push(url);
-  };
-
-  const handleProfileClick = () => {
-    setIsDropdownOpen(!isDropdownOpen);
-  };
+  const handleLogoClick = () => router.push("/");
+  const handleTabClick = (url: string) => router.push(url);
+  const handleProfileClick = () => setIsDropdownOpen((v) => !v);
 
   const handleProfile = () => {
     setIsDropdownOpen(false);
+    setIsMobileMenuOpen(false);
     router.push("/profile");
   };
 
@@ -132,9 +147,7 @@ const Header: React.FC = observer(() => {
     router.replace("/auth");
   };
 
-  const handleMobileMenuToggle = () => {
-    setIsMobileMenuOpen(!isMobileMenuOpen);
-  };
+  const handleMobileMenuToggle = () => setIsMobileMenuOpen((v) => !v);
 
   const tabs = [
     { label: "Категории", url: "/admin/category" },
@@ -143,82 +156,86 @@ const Header: React.FC = observer(() => {
 
   if (pathname === "/auth") return null;
 
+  const avatarNode = initials ? (
+    <Avatar>{initials}</Avatar>
+  ) : (
+    <Avatar aria-hidden>?</Avatar>
+  );
+
   return (
     <>
       <HeaderContainer>
         <HeaderContent>
           <LogoContainer onClick={handleLogoClick}>
-            <LogoImage src="/vstu-logo.svg" alt="VSTU Logo" />
+            <LogoImage src="/vstu-logo.svg" alt="ВГТУ" />
+            <LogoText>ВГТУ</LogoText>
           </LogoContainer>
 
           {root && (
             <TabsContainer>
               <TabsWrapper>
-                {tabs.map((tab, index) => (
-                  <React.Fragment key={index}>
-                    <TabItem $isActive={pathname === tab.url} onClick={() => handleTabClick(tab.url)}>
-                      <TabLabel $isActive={pathname === tab.url}>{tab.label}</TabLabel>
-                      {pathname === tab.url && <TabIndicator />}
-                    </TabItem>
-
-                    {index < tabs.length - 1 && <TabDivider />}
-                  </React.Fragment>
+                {tabs.map((tab) => (
+                  <TabItem
+                    key={tab.url}
+                    $isActive={pathname === tab.url}
+                    onClick={() => handleTabClick(tab.url)}
+                  >
+                    <TabLabel $isActive={pathname === tab.url}>{tab.label}</TabLabel>
+                  </TabItem>
                 ))}
               </TabsWrapper>
             </TabsContainer>
           )}
 
+          <Spacer />
+
           <ProfileContainer ref={dropdownRef}>
-            <ProfileButton onClick={handleProfileClick} $isOpen={isDropdownOpen}>
-              <ProfileIcon dangerouslySetInnerHTML={{ __html: profileIcon }} />
+            <ProfileButton onClick={handleProfileClick} $isOpen={isDropdownOpen} aria-label="Профиль">
+              {avatarNode}
             </ProfileButton>
 
             {isDropdownOpen && (
               <DropdownMenu>
                 <DropdownHeader>
-                  <DropdownTitle>{username || "Аккаунт"}</DropdownTitle>
-                  <DropdownSubtitle>{root ? "Администратор" : "Пользователь"}</DropdownSubtitle>
+                  <DropdownHeaderAvatar>{initials}</DropdownHeaderAvatar>
+                  <div>
+                    <DropdownName>{menuName || "Аккаунт"}</DropdownName>
+                    <DropdownRole>{roleLabel}</DropdownRole>
+                  </div>
                 </DropdownHeader>
 
-                <DropdownButtons>
-                  <ButtonWrapper>
-                    <DefaultButton
-                      variant={ButtonVariant.PRIMARY}
-                      size={ButtonSize.MEDIUM}
-                      onClick={handleProfile}
-                      fullWidth
-                    >
-                      Личный кабинет
-                    </DefaultButton>
-                  </ButtonWrapper>
+                <MenuList>
+                  <MenuItem type="button" onClick={handleProfile}>
+                    <MenuIcon dangerouslySetInnerHTML={{ __html: accountIcon }} />
+                    Личный кабинет
+                  </MenuItem>
 
-                  <ButtonWrapper>
-                    <DefaultButton
-                      variant={ButtonVariant.OUTLINE}
-                      size={ButtonSize.MEDIUM}
-                      onClick={handleLogout}
-                      fullWidth
-                    >
-                      Выход
-                    </DefaultButton>
-                  </ButtonWrapper>
-                </DropdownButtons>
+                  <MenuDivider />
+
+                  <MenuItem type="button" $danger onClick={handleLogout}>
+                    <MenuIcon dangerouslySetInnerHTML={{ __html: logoutIcon }} />
+                    Выйти
+                  </MenuItem>
+                </MenuList>
               </DropdownMenu>
             )}
           </ProfileContainer>
 
           {!root && (
             <MobileProfileActions>
-              <MobileProfileIcon onClick={handleProfile} dangerouslySetInnerHTML={{ __html: profileIcon }} />
-              <MobileLogoutButton onClick={handleLogout} dangerouslySetInnerHTML={{ __html: logoutIcon }} />
+              <MobileAvatar onClick={handleProfile}>{initials || "?"}</MobileAvatar>
+              <MobileLogoutButton
+                onClick={handleLogout}
+                dangerouslySetInnerHTML={{ __html: logoutIcon }}
+              />
             </MobileProfileActions>
           )}
 
           {root && (
-            <MobileMenuButton onClick={handleMobileMenuToggle} $isOpen={isMobileMenuOpen}>
-              <span></span>
-              <span></span>
-              <span></span>
+            <MobileMenuButton onClick={handleMobileMenuToggle} $isOpen={isMobileMenuOpen} aria-label="Меню">
+              <span />
+              <span />
+              <span />
             </MobileMenuButton>
           )}
         </HeaderContent>
@@ -229,15 +246,19 @@ const Header: React.FC = observer(() => {
           <MobileMenuOverlay onClick={handleMobileMenuToggle} />
           <MobileMenuContent>
             <MobileMenuHeader>
-              <MobileMenuCloseButton onClick={handleMobileMenuToggle}>
-                <span></span>
-                <span></span>
+              <MobileMenuCloseButton onClick={handleMobileMenuToggle} aria-label="Закрыть">
+                <span />
+                <span />
               </MobileMenuCloseButton>
             </MobileMenuHeader>
 
             <MobileTabsContainer>
-              {tabs.map((tab, index) => (
-                <MobileTabItem key={index} $isActive={pathname === tab.url} onClick={() => handleTabClick(tab.url)}>
+              {tabs.map((tab) => (
+                <MobileTabItem
+                  key={tab.url}
+                  $isActive={pathname === tab.url}
+                  onClick={() => handleTabClick(tab.url)}
+                >
                   <MobileTabLabel $isActive={pathname === tab.url}>{tab.label}</MobileTabLabel>
                 </MobileTabItem>
               ))}
@@ -245,8 +266,11 @@ const Header: React.FC = observer(() => {
 
             <MobileProfileSection>
               <MobileProfileInfo>
-                <MobileProfileName>{username || "Аккаунт"}</MobileProfileName>
-                <MobileProfileSubtitle>{root ? "Администратор" : "Пользователь"}</MobileProfileSubtitle>
+                <MobileAvatar>{initials || "?"}</MobileAvatar>
+                <div>
+                  <MobileProfileName>{menuName || "Аккаунт"}</MobileProfileName>
+                  <MobileProfileSubtitle>{roleLabel}</MobileProfileSubtitle>
+                </div>
               </MobileProfileInfo>
 
               <div className="profile-buttons">
@@ -258,13 +282,14 @@ const Header: React.FC = observer(() => {
                 >
                   Личный кабинет
                 </DefaultButton>
+
                 <DefaultButton
-                  variant={ButtonVariant.OUTLINE}
+                  variant={ButtonVariant.TEXT}
                   size={ButtonSize.MEDIUM}
                   onClick={handleLogout}
                   fullWidth
                 >
-                  Выход
+                  Выйти
                 </DefaultButton>
               </div>
             </MobileProfileSection>

@@ -5,9 +5,8 @@ export const TextAreaWrapper = styled.div<{
 }>`
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  border: 12px;
-  
+  gap: 6px;
+
   ${props => props.$fullWidth && css`
     width: 100%;
   `}
@@ -18,9 +17,10 @@ export const TextAreaLabel = styled.label<{
   $disabled?: boolean;
 }>`
   font-family: var(--fontfamily);
-  font-size: 14px;
-  font-weight: 500;
-  color: ${props => props.$hasError ? 'var(--error)' : (props.$disabled ? 'rgba(38, 48, 69, 0.5)' : 'var(--color-primary)')};
+  font-size: 13px;
+  font-weight: 600;
+  color: ${props =>
+    props.$hasError ? 'var(--danger)' : props.$disabled ? 'var(--text-tertiary)' : 'var(--text-secondary)'};
 `;
 
 export const StyledTextArea = styled.textarea<{
@@ -28,32 +28,38 @@ export const StyledTextArea = styled.textarea<{
   $fullWidth: boolean;
 }>`
   font-family: var(--fontfamily);
-  font-size: 16px;
-  padding: 12px 16px;
-  border: 1px solid;
-  border-color: ${props => props.$hasError ? 'var(--error)' : 'var(--color-primary)'};
-  border-radius: 6px;
+  font-size: 15px;
+  line-height: 1.5;
+  padding: 11px 14px;
+  border: 1px solid ${props => (props.$hasError ? 'var(--danger)' : 'var(--border-strong)')};
+  border-radius: var(--radius-sm);
   outline: none;
-  background: var(--color-white);
-  color: var(--color-primary);
-  transition: all 0.2s ease;
+  background: var(--surface);
+  color: var(--text);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   resize: vertical;
-  min-height: 80px;
-  
+  min-height: 88px;
+
   ${props => props.$fullWidth && css`
     width: 100%;
   `}
-  
+
   &::placeholder {
-    color: rgba(38, 48, 69, 0.5);
+    color: var(--text-tertiary);
   }
-  
+
+  &:hover:not(:disabled):not(:focus) {
+    border-color: ${props => (props.$hasError ? 'var(--danger)' : 'var(--text-tertiary)')};
+  }
+
   &:focus {
-    opacity: 0.8;
+    border-color: ${props => (props.$hasError ? 'var(--danger)' : 'var(--accent)')};
+    box-shadow: ${props => (props.$hasError ? 'var(--focus-ring-danger)' : 'var(--focus-ring)')};
   }
-  
+
   &:disabled {
-    opacity: 0.5;
+    background: var(--surface-2);
+    color: var(--text-secondary);
     cursor: not-allowed;
   }
 `;
@@ -61,6 +67,5 @@ export const StyledTextArea = styled.textarea<{
 export const ErrorText = styled.span`
   font-family: var(--fontfamily);
   font-size: 12px;
-  color: var(--error);
-  margin-top: 2px;
+  color: var(--danger);
 `;

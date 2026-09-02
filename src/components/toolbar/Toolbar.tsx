@@ -33,6 +33,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ title, buttons, children }) => {
                         exportToExcel={button.exportToExcel}
                         excelData={button.excelData}
                         excelFileName={button.excelFileName}
+                        excelHideVerified={button.excelHideVerified}
                         onExportError={button.onExportError}
                         onExportStart={button.onExportStart}
                         onExportComplete={button.onExportComplete}

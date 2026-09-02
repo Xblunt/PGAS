@@ -7,6 +7,7 @@ import {
   IconContainer,
   AuthIcon,
   SystemTitle,
+  SystemSubtitle,
 } from "./page.styles";
 import { User } from "@/models/User";
 import { SignIn } from "@/models/Auth";
@@ -83,7 +84,8 @@ const AuthPage: React.FC = () => {
               <AuthIcon src="/vstu-logo.svg" alt="Логотип" />
             </IconContainer>
 
-            <SystemTitle>Система подсчета рейтинга ПГАС</SystemTitle>
+            <SystemTitle>{isSignUp ? "Регистрация" : "Вход в систему"}</SystemTitle>
+            <SystemSubtitle>Система подсчёта рейтинга ПГАС</SystemSubtitle>
 
             {!isSignUp ? (
                 <SingInForm

@@ -16,7 +16,7 @@ export interface CreateAchievementFormProps {
 }
 
 const CreateAchievementForm: React.FC<CreateAchievementFormProps> = (props) => {
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(true);
   const [isCreating, setIsCreating] = useState<boolean>(false);
   const [totalPoints, setTotalPoints] = useState(0);
   const [isFormValid, setIsFormValid] = useState<boolean>(false);
@@ -55,19 +55,18 @@ const CreateAchievementForm: React.FC<CreateAchievementFormProps> = (props) => {
       const isDateValid = achievementDateValid && achievementDateError === "" && achievementDate.trim().length === 10;
       const isCommentValid = commentValid && comment.trim().length > 0;
       
+      // если подкатегории есть — каждая должна быть выбрана;
+      // если подкатегорий нет — это не ошибка, достижение всё равно можно сохранить
       const allSubcategoriesFilled = subcategoriesData.every(sub => {
         const value = selectedSubcategoryValues[sub.uuid || ''];
         return value && value.trim().length > 0;
       });
-      
-      const hasSubcategories = subcategoriesData.length > 0;
-      
-      const isValid = isAttachmentLinkValid && 
-                     isDateValid && 
-                     isCommentValid && 
-                     allSubcategoriesFilled && 
-                     hasSubcategories;
-      
+
+      const isValid = isAttachmentLinkValid &&
+                     isDateValid &&
+                     isCommentValid &&
+                     allSubcategoriesFilled;
+
       setIsFormValid(isValid);
     };
     

@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import { useStores } from "@/hooks/useStores";
-import Loader from "@/components/loader";
+import { BlockLoader } from "@/components/loader";
+import EmptyState from "@/components/emptyState";
 import { CategoryService } from "@/services";
 import { Category, SubCategory } from "@/models/Category";
 import { ButtonAction, ButtonVariant, DropdownBlockItem } from "@/models/types";
@@ -118,36 +119,47 @@ const AdminCategoryPage: React.FC = () => {
         },
     ];
 
-    if (categoryStore.isLoading) return <Loader />;
+    const isLoading = categoryStore.isLoading;
+    const categories = categoryStore.categories || [];
 
     return (
         <div className="page">
-            <Toolbar 
+            <Toolbar
                 title="Категории"
                 buttons={toolbarButtons}
             />
-            
-            {categoryStore.categories.map(category => {
-                const categorySubs = subCategories.get(category.uuid || "") || [];                
-                return (
-                    <DropdownBlock
-                        key={category.uuid}
-                        title={category.name}
-                        subtitle={`Баллы: ${category.points}`}
-                        uuid={category.uuid || ""}
-                        count={category.subcategories_amount}
-                        isOpen={expandedCategory === category.uuid}
-                        items={convertToDropdownItems(categorySubs)}
-                        onToggle={() => handleToggleCategory(category.uuid || "")}
-                        onAdd={() => handleAddSubCategory(category.uuid || "")}
-                        onEdit={(uuid) => handleEditSubCategory(category.uuid || '', uuid)}
-                        onParentEdit={(uuid) => handleEditCategory(uuid)}
-                        onDelete={(uuid) => handleDeleteSubCategory(uuid, category.uuid || '')}
-                        onParentDelete={(uuid) => handleDeleteCategory(uuid)}
-                        loadingUuid={loadingUuid}
-                    />
-                );
-            })}
+
+            {isLoading ? (
+                <BlockLoader />
+            ) : categories.length === 0 ? (
+                <EmptyState
+                    title="Категорий пока нет"
+                    text="Добавьте первую категорию кнопкой «+» выше."
+                />
+            ) : (
+                categories.map(category => {
+                    const categorySubs = subCategories.get(category.uuid || "") || [];
+                    return (
+                        <DropdownBlock
+                            key={category.uuid}
+                            title={category.name}
+                            subtitle={`Баллы: ${category.points}`}
+                            uuid={category.uuid || ""}
+                            count={category.subcategories_amount}
+                            isOpen={expandedCategory === category.uuid}
+                            items={convertToDropdownItems(categorySubs)}
+                            onToggle={() => handleToggleCategory(category.uuid || "")}
+                            onAdd={() => handleAddSubCategory(category.uuid || "")}
+                            onEdit={(uuid) => handleEditSubCategory(category.uuid || '', uuid)}
+                            onParentEdit={(uuid) => handleEditCategory(uuid)}
+                            onDelete={(uuid) => handleDeleteSubCategory(uuid, category.uuid || '')}
+                            onParentDelete={(uuid) => handleDeleteCategory(uuid)}
+                            loadingUuid={loadingUuid}
+                            emptyText="В этой категории пока нет подкатегорий"
+                        />
+                    );
+                })
+            )}
 
             {(editingCategory ) && <CreateCategoryForm category={editingCategory} onClose={handleCloseCategoryModal}/> }
             {(addingCategory) && <CreateCategoryForm onClose={handleCloseCategoryModal}/> }

@@ -4,7 +4,7 @@ import Injector from "@/utils/injector";
 import { AUTH_STORE } from "@/stores/identifiers";
 import { extractTokens, getIsAdminFromToken, getUserNameFromToken } from "@/utils/jwt";
 
-const API_BASE_URL = "/api";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api";
 
 export const ACCESS_TOKEN_KEY = "access_token";
 export const REFRESH_TOKEN_KEY = "refresh_token";
@@ -50,6 +50,9 @@ const readRefreshFromStorage = () => {
 };
 
 const forceLogout = (authStore: AuthStore | null) => {
+    const alreadyOnAuth =
+        typeof window !== "undefined" && window.location.pathname === "/auth";
+
     if (authStore?.logout) {
         authStore.logout();
     } else if (typeof window !== "undefined") {
@@ -59,13 +62,14 @@ const forceLogout = (authStore: AuthStore | null) => {
         localStorage.removeItem(USER_DATA);
     }
 
-    if (showToastFunc) {
+    // Уже на странице входа — не спамим тостом "сессия истекла".
+    if (!alreadyOnAuth && showToastFunc) {
         showToastFunc("Сессия истекла. Пожалуйста, войдите снова", "error");
     }
 
     // Подстраховка: если по какой-то причине AuthGuard не перехватил
     // сброс токена (например, стор ещё не зарегистрирован) — уводим на /auth сами.
-    if (typeof window !== "undefined" && window.location.pathname !== "/auth") {
+    if (typeof window !== "undefined" && !alreadyOnAuth) {
         window.location.assign("/auth");
     }
 };
@@ -165,6 +169,13 @@ apiClient.interceptors.response.use(
         }
 
         if (status !== 401) {
+            return handleApiError(error);
+        }
+
+        // 401 на самих эндпоинтах входа/регистрации — это неверные данные,
+        // а не протухшая сессия: не трогаем refresh/logout.
+        const reqUrl = originalRequest.url || "";
+        if (/\/auth\/(signin|signup)/.test(reqUrl)) {
             return handleApiError(error);
         }
 

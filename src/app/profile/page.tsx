@@ -1,264 +1,147 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { DefaultInput } from "@/components/inputs";
-import { User } from "@/models/User";
-import { Card, FormGrid } from "./page.styles";
+import React, { useEffect, useState } from "react";
 import Toolbar from "@/components/toolbar/Toolbar";
-import { ButtonVariant } from "@/models/types";
-import { ChangePasswordForm } from "../auth/components";
 import Loader from "@/components/loader";
+import DefaultButton from "@/components/buttons/DefaultButton";
+import { ButtonVariant } from "@/models/types";
+import { useRouter } from "next/navigation";
 import { useStores } from "@/hooks/useStores";
 import { observer } from "mobx-react-lite";
 import { ProfileService } from "@/services";
-import { isValidCalendarDate } from "@/utils/date";
+import { ChangePasswordForm } from "../auth/components";
+import { EditProfileForm } from "./components";
+import { initials as toInitials, fullName } from "@/utils/name";
+import {
+  IdentityCard,
+  IdentityAvatar,
+  IdentityName,
+  IdentityMeta,
+  InfoSection,
+  SectionHeader,
+  InfoGrid,
+  InfoField,
+  FieldLabel,
+  FieldValue,
+  SecurityRow,
+} from "./page.styles";
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-// либо заполненная маска "+7 (999) 999-99-99", либо просто 11 цифр из бэка
-const isPhoneValid = (phone: string) =>
-  phone.length === 18 || phone.replace(/\D/g, "").length === 11;
+const dash = "—";
 
-const emptyProfile: User = {
-    name: "",
-    email: "",
-    phone_number: "",
-    second_name: "",
-    patronymic: "",
-    gradebook_number: "",
-    birth_date: "",
-    password: "",
+const Field: React.FC<{ label: string; value?: string }> = ({ label, value }) => {
+  const empty = !value || !value.trim();
+  return (
+    <InfoField>
+      <FieldLabel>{label}</FieldLabel>
+      <FieldValue data-empty={empty}>{empty ? dash : value}</FieldValue>
+    </InfoField>
+  );
 };
 
 const ProfilePage: React.FC = () => {
-    const { profileStore } = useStores();
-    const profileService = ProfileService.getInstance();
-    const [isEditMode, setIsEditMode] = useState<boolean>(false);
-    const [profile, setProfile] = useState<User>({ ...emptyProfile });
-    const [snapshot, setSnapshot] = useState<User>({ ...emptyProfile });
-    const [viewChangePasswordForm, setViewChangePasswordForm] = useState<boolean>(false);
-    const [validFields, setValidFields] = useState({
-        email: true,
-        phone: true,
-        date: true,
-    });
+  const { profileStore, authStore } = useStores();
+  const profileService = ProfileService.getInstance();
+  const router = useRouter();
 
-    useEffect(() => {
-        profileService.getProfile();
-    }, []);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isPasswordOpen, setIsPasswordOpen] = useState(false);
 
-    useEffect(() => {
-        if (!profileStore.profile) return;
-        if (isEditMode) return;
+  const handleLogout = () => {
+    authStore.logout();
+    router.replace("/auth");
+  };
 
-        const merged: User = {
-            ...emptyProfile,
-            name: profileStore.profile.name || "",
-            second_name: profileStore.profile.second_name || "",
-            patronymic: profileStore.profile.patronymic || "",
-            gradebook_number: profileStore.profile.gradebook_number || "",
-            birth_date: profileStore.profile.birth_date || "",
-            email: profileStore.profile.email || "",
-            phone_number: profileStore.profile.phone_number || "",
-            password: "",
-        };
+  useEffect(() => {
+    profileService.getProfile();
+  }, []);
 
-        setProfile(merged);
-        setSnapshot(merged);
+  const profile = profileStore.profile;
 
-        setValidFields({
-            email: EMAIL_RE.test(merged.email),
-            phone: isPhoneValid(merged.phone_number),
-            date: isValidCalendarDate(merged.birth_date, { disallowFuture: true }),
-        });
-    }, [profileStore.profile, isEditMode]);
+  if (profileStore.isLoading && !profile) return <Loader />;
 
-    const handleChange = (field: keyof User, value: string, isValid?: boolean) => {
-        setProfile((prev) => ({
-            ...prev,
-            [field]: value,
-        }));
+  const displayName = profile ? fullName(profile) : "";
 
-        if (field === "email" && isValid !== undefined) {
-            setValidFields((prev) => ({ ...prev, email: isValid }));
-        }
-        if (field === "phone_number" && isValid !== undefined) {
-            setValidFields((prev) => ({ ...prev, phone: isValid }));
-        }
-        if (field === "birth_date" && isValid !== undefined) {
-            setValidFields((prev) => ({ ...prev, date: isValid }));
-        }
-    };
+  return (
+    <div className="page">
+      <Toolbar
+        title="Личный кабинет"
+        buttons={[
+          {
+            text: "Редактировать",
+            variant: ButtonVariant.PRIMARY,
+            onClick: () => setIsEditOpen(true),
+            disabled: !profile,
+          },
+        ]}
+      />
 
-    const hasRequiredFilled = useMemo(() => {
-        return Boolean(
-            profile.name.trim() &&
-            profile.second_name.trim() &&
-            profile.gradebook_number.trim() &&
-            profile.email.trim() &&
-            profile.phone_number.trim() &&
-            profile.birth_date.trim()
-        );
-    }, [profile]);
+      <IdentityCard>
+          <IdentityAvatar>
+            {toInitials(profile?.second_name, profile?.name)}
+          </IdentityAvatar>
+          <div>
+            <IdentityName>{displayName || "Профиль"}</IdentityName>
+            <IdentityMeta>
+              {profile?.gradebook_number
+                ? `Зачётная книжка № ${profile.gradebook_number}`
+                : "Студент"}
+            </IdentityMeta>
+          </div>
+        </IdentityCard>
 
-    const allValidFields = useMemo(() => {
-        return validFields.email && validFields.phone && validFields.date;
-    }, [validFields]);
+        <InfoSection>
+          <SectionHeader>Личные данные</SectionHeader>
+          <InfoGrid>
+            <Field label="Фамилия" value={profile?.second_name} />
+            <Field label="Имя" value={profile?.name} />
+            <Field label="Отчество" value={profile?.patronymic} />
+            <Field label="Дата рождения" value={profile?.birth_date} />
+            <Field label="Номер зачётной книжки" value={profile?.gradebook_number} />
+          </InfoGrid>
+        </InfoSection>
 
-    const canSave = hasRequiredFilled && allValidFields;
+        <InfoSection>
+          <SectionHeader>Контактная информация</SectionHeader>
+          <InfoGrid>
+            <Field label="Email" value={profile?.email} />
+            <Field label="Телефон" value={profile?.phone_number} />
+          </InfoGrid>
+        </InfoSection>
 
-    const handleEdit = () => {
-        setSnapshot(profile);
-        setIsEditMode(true);
-    };
+        <InfoSection>
+          <SectionHeader>Безопасность</SectionHeader>
+          <SecurityRow>
+            <div>
+              <FieldLabel>Пароль</FieldLabel>
+              <FieldValue>••••••••</FieldValue>
+            </div>
+            <DefaultButton
+              variant={ButtonVariant.OUTLINE}
+              onClick={() => setIsPasswordOpen(true)}
+            >
+              Сменить пароль
+            </DefaultButton>
+          </SecurityRow>
+          <SecurityRow>
+            <div>
+              <FieldLabel>Сеанс</FieldLabel>
+              <FieldValue>Завершить работу в системе</FieldValue>
+            </div>
+            <DefaultButton variant={ButtonVariant.TEXT} onClick={handleLogout}>
+              Выйти из аккаунта
+            </DefaultButton>
+          </SecurityRow>
+        </InfoSection>
 
-    const handleCancel = () => {
-        setProfile(snapshot);
-        setIsEditMode(false);
-        setValidFields({
-            email: EMAIL_RE.test(snapshot.email),
-            phone: isPhoneValid(snapshot.phone_number),
-            date: isValidCalendarDate(snapshot.birth_date, { disallowFuture: true }),
-        });
-    };
+      {isEditOpen && profile && (
+        <EditProfileForm profile={profile} onClose={() => setIsEditOpen(false)} />
+      )}
 
-    const handleSave = async () => {
-        try {
-            await profileService.updateProfile(profile);
-            setIsEditMode(false);
-        } catch {
-            // ошибка уже показана тостом в интерцепторе; остаёмся в режиме редактирования
-        }
-    };
-
-    const disabled = !isEditMode;
-
-    const toolbarButtons = useMemo(() => {
-        if (isEditMode) {
-            return [
-                {
-                    text: "Отменить",
-                    variant: ButtonVariant.OUTLINE,
-                    onClick: handleCancel,
-                },
-                {
-                    text: "Сохранить",
-                    variant: ButtonVariant.PRIMARY,
-                    onClick: handleSave,
-                    disabled: !canSave,
-                },
-            ];
-        }
-        return [
-            {
-                text: "Редактировать",
-                variant: ButtonVariant.PRIMARY,
-                onClick: handleEdit,
-            },
-        ];
-    }, [isEditMode, canSave, handleCancel, handleSave]);
-
-    if (profileStore.isLoading) return <Loader />;
-
-    return (
-        <div className="page">
-            <Toolbar title="Личный кабинет" buttons={toolbarButtons} />
-
-            <Card>
-                <FormGrid>
-                    <DefaultInput
-                        label="Имя"
-                        value={profile.name}
-                        onChange={(value) => handleChange("name", value)}
-                        placeholder="Введите имя"
-                        fullWidth
-                        required
-                        disabled={disabled}
-                    />
-
-                    <DefaultInput
-                        label="Фамилия"
-                        value={profile.second_name}
-                        onChange={(value) => handleChange("second_name", value)}
-                        placeholder="Введите фамилию"
-                        fullWidth
-                        required
-                        disabled={disabled}
-                    />
-
-                    <DefaultInput
-                        label="Отчество"
-                        value={profile.patronymic}
-                        onChange={(value) => handleChange("patronymic", value)}
-                        placeholder="Введите отчество"
-                        fullWidth
-                        disabled={disabled}
-                    />
-
-                    <DefaultInput
-                        label="Номер зачётной книжки"
-                        value={profile.gradebook_number}
-                        onChange={(value) => handleChange("gradebook_number", value)}
-                        placeholder="Введите номер зачётной книжки"
-                        fullWidth
-                        required
-                        disabled={disabled}
-                    />
-
-                    <DefaultInput
-                        label="Дата рождения"
-                        value={profile.birth_date}
-                        onChange={(value, isValid) => handleChange("birth_date", value, isValid)}
-                        placeholder="dd.mm.yyyy"
-                        fullWidth
-                        mask="date"
-                        disallowFuture
-                        required
-                        disabled={disabled}
-                    />
-
-                    <DefaultInput
-                        label="Email"
-                        type="email"
-                        value={profile.email}
-                        validateEmail={true}
-                        onChange={(value, isValid) => handleChange("email", value, isValid)}
-                        placeholder="example@email.com"
-                        fullWidth
-                        required
-                        disabled={disabled}
-                    />
-
-                    <DefaultInput
-                        label="Номер телефона"
-                        value={profile.phone_number}
-                        onChange={(value, isValid) => handleChange("phone_number", value, isValid)}
-                        placeholder="+7 (___) ___-__-__"
-                        fullWidth
-                        mask="phone"
-                        required
-                        disabled={disabled}
-                    />
-
-                    <DefaultInput
-                        label="Пароль"
-                        type="password"
-                        value="********"
-                        placeholder="********"
-                        fullWidth
-                        onChangePassword={() => setViewChangePasswordForm(true)}
-                        hideViewPassword
-                        hideChangePassword={disabled}
-                        isPassword
-                        disabled={true}
-                    />
-                </FormGrid>
-            </Card>
-
-            {viewChangePasswordForm && (
-                <ChangePasswordForm onClose={() => setViewChangePasswordForm(false)}/>
-            )}
-        </div>
-    );
+      {isPasswordOpen && (
+        <ChangePasswordForm onClose={() => setIsPasswordOpen(false)} />
+      )}
+    </div>
+  );
 };
 
 export default observer(ProfilePage);

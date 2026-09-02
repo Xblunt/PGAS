@@ -6,6 +6,7 @@ import StoreProvider from "@/stores/StoreProvider";
 import Header from "@/components/header";
 import { ToastProvider } from "./ToastProvider";
 import AuthGuard from "./AuthGuard";
+import StyledComponentsRegistry from "@/lib/StyledComponentsRegistry";
 
 interface IProps {
   children: ReactNode;
@@ -18,14 +19,16 @@ export default function RootLayout({ children }: IProps) {
         <title>Система подсчета рейтинга ПГАС</title>
       </head>
       <body>
-        <StoreProvider>
-          <ToastProvider>
-            <AuthGuard>
-              <Header />
-              {children}
-            </AuthGuard>
-          </ToastProvider>
-        </StoreProvider>
+        <StyledComponentsRegistry>
+          <StoreProvider>
+            <ToastProvider>
+              <AuthGuard>
+                <Header />
+                {children}
+              </AuthGuard>
+            </ToastProvider>
+          </StoreProvider>
+        </StyledComponentsRegistry>
       </body>
     </html>
   );

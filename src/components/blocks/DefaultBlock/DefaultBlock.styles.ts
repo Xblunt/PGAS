@@ -12,42 +12,47 @@ export const BlockWrapper = styled.div`
 export const BlockTitle = styled.h2`
     margin: 0 0 10px 0;
     font-family: var(--fontfamily);
-    font-size: 20px;
+    font-size: 17px;
     font-weight: 700;
-    color: var(--color-primary);
-    
+    color: var(--text);
+
     @media (max-width: 768px) {
-        font-size: 18px;
+        font-size: 16px;
         margin-bottom: 8px;
     }
 `;
 
 export const BlockContainer = styled.div<BlockContainerProps>`
-    background: var(--color-white);
-    border: 1px solid var(--color-primary);
-    border-radius: 12px;
-    padding: 14px 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    padding: 14px 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    transition: background-color 0.2s ease;
-    min-height: 72px;
-    height: auto;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+    min-height: 68px;
     box-sizing: border-box;
 
     ${props => props.$clickable && `
         cursor: pointer;
-        
+
         &:hover {
-            background: rgba(38, 49, 69, 0.04);
+            box-shadow: var(--shadow-md);
+            border-color: var(--border-strong);
+        }
+
+        &:active {
+            transform: translateY(0.5px);
         }
     `}
 
     @media (max-width: 768px) {
-        padding: 12px 16px;
+        padding: 12px 14px;
         gap: 12px;
-        min-height: 64px;
+        min-height: 60px;
     }
 `;
 
@@ -55,7 +60,7 @@ export const BlockContent = styled.div`
     flex: 1;
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 14px;
     min-width: 0;
 
     @media (max-width: 768px) {
@@ -64,23 +69,23 @@ export const BlockContent = styled.div`
 `;
 
 export const NumberBox = styled.div`
-    width: 44px;
-    height: 44px;
-    border: 1px solid var(--color-secondary);
-    border-radius: 10px;
+    width: 42px;
+    height: 42px;
+    border-radius: var(--radius-sm);
+    background: var(--rank-soft);
+    color: var(--rank-strong);
     display: flex;
     align-items: center;
     justify-content: center;
     font-family: var(--fontfamily);
-    font-size: 20px;
+    font-size: 17px;
     font-weight: 700;
-    color: var(--color-primary);
     flex-shrink: 0;
 
     @media (max-width: 768px) {
         width: 36px;
         height: 36px;
-        font-size: 18px;
+        font-size: 15px;
     }
 `;
 
@@ -89,18 +94,18 @@ export const InfoText = styled.div`
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
 `;
 
 export const InfoPrimary = styled.div`
     font-family: var(--fontfamily);
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--color-primary);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    line-height: 1.2;
+    line-height: 1.3;
 
     @media (max-width: 768px) {
         font-size: 14px;
@@ -109,13 +114,13 @@ export const InfoPrimary = styled.div`
 
 export const InfoSecondary = styled.div`
     font-family: var(--fontfamily);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
-    color: rgba(38, 49, 69, 0.75);
+    color: var(--text-secondary);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    line-height: 1.2;
+    line-height: 1.3;
 
     @media (max-width: 768px) {
         font-size: 12px;
@@ -127,51 +132,44 @@ export const TagsContainer = styled.div`
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
-    margin-top: 4px;
-
-    @media (max-width: 768px) {
-        gap: 4px;
-        margin-top: 2px;
-    }
+    margin-top: 2px;
 `;
 
 export const TagChip = styled.div`
-    border: 1px solid var(--color-secondary);
-    border-radius: 10px;
-    height: 26px;
+    border-radius: var(--radius-pill);
+    height: 24px;
     padding: 0 10px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     font-family: var(--fontfamily);
     font-size: 12px;
-    font-weight: 500;
-    color: var(--color-primary);
+    font-weight: 600;
+    color: var(--text-secondary);
     white-space: nowrap;
     flex-shrink: 0;
-    background: rgba(38, 49, 69, 0.03);
+    background: var(--surface-active);
 
     @media (max-width: 768px) {
         height: 22px;
         font-size: 11px;
         padding: 0 8px;
-        border-radius: 8px;
     }
 `;
 
 export const BlockActions = styled.div`
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     flex-shrink: 0;
 
     @media (max-width: 768px) {
-        gap: 8px;
+        gap: 6px;
         flex-direction: column;
-        
+
         button {
             width: 100%;
-            min-width: 100px;
+            min-width: 96px;
         }
     }
 `;

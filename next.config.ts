@@ -1,18 +1,21 @@
 import type { NextConfig } from "next";
 
+// baseURL axios = "/api" -> сюда; префикс /api срезается (:path*)
+const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:10000";
+
 const nextConfig: NextConfig = {
     output: "standalone",
-    /** env: {
-      API_URL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:9000',
+    compiler: {
+        styledComponents: true,
     },
     async rewrites() {
         return [
             {
-                source: '/:path((?!api|_next|favicon.ico|.*\\..*).*)',
-                destination: 'http://localhost:10000/:path*',
+                source: "/api/:path*",
+                destination: `${BACKEND_URL}/:path*`,
             },
         ];
-    }, */
+    },
 };
 
 export default nextConfig;

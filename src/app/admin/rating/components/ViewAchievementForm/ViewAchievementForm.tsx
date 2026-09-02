@@ -14,7 +14,7 @@ export interface ViewAchievementFormProps {
 }
 
 const ViewAchievementForm: React.FC<ViewAchievementFormProps> = (props) => {
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(true);
   const [actionLoading, setActionLoading] = useState<boolean>(false);
   const [totalPoints, setTotalPoints] = useState(0);
   

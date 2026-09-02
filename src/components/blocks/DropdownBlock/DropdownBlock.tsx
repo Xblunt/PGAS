@@ -25,6 +25,7 @@ import {
     TagsContainer,
     LoaderContainer,
     LoaderSpinner,
+    EmptyHint,
 } from "./DropdownBlock.styles";
 import { IconButton } from "@/components/buttons";
 import { ButtonSize, DropdownBlockItem } from "@/models/types";
@@ -46,17 +47,12 @@ export interface DropdownBlockProps {
     loadingUuid?: string | null;
     count?: number;
     hideParentAction?: boolean;
+    emptyText?: string;
 }
 
-const chevronUpIcon = `
+const chevronIcon = `
 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M6 14L12 8L18 14" stroke="var(--color-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
-`;
-
-const chevronDownIcon = `
-<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M6 10L12 16L18 10" stroke="var(--color-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M6 10L12 16L18 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -128,15 +124,9 @@ const DropdownBlock: React.FC<DropdownBlockProps> = (props) => {
                         </IconActions>
                     )}
 
-                    {/* {props.items.length > 0 && ( */}
-                        <ChevronButton type="button" onClick={handleChevron}>
-                            <span
-                                dangerouslySetInnerHTML={{
-                                    __html: props.isOpen ? chevronUpIcon : chevronDownIcon,
-                                }}
-                            />
-                        </ChevronButton>
-                    {/* )} */}
+                    <ChevronButton type="button" onClick={handleChevron} $isOpen={props.isOpen}>
+                        <span dangerouslySetInnerHTML={{ __html: chevronIcon }} />
+                    </ChevronButton>
                 </GroupActions>
             </GroupHeader>
 
@@ -146,6 +136,8 @@ const DropdownBlock: React.FC<DropdownBlockProps> = (props) => {
                         <LoaderContainer>
                             <LoaderSpinner />
                         </LoaderContainer>
+                    ) : props.items.length === 0 ? (
+                        <EmptyHint>{props.emptyText || "В этом разделе пока нет достижений"}</EmptyHint>
                     ) : (
                         props.items.map((item, index) => (
                             <AchievementRow key={item.uuid}>

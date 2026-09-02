@@ -78,7 +78,8 @@ const Modal: React.FC<ModalProps> = (props) => {
   }, [props.onClose]);
 
   return (
-    <ModalOverlay 
+    <ModalOverlay
+      className="app-modal-overlay"
       onMouseDown={handleOverlayMouseDown}
       onMouseUp={handleOverlayMouseUp}
     >

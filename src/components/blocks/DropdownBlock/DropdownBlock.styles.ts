@@ -2,19 +2,31 @@ import styled, { keyframes } from "styled-components";
 import { DefaultButton } from "@/components/buttons";
 
 export const spin = keyframes`
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+`;
+
+const accordionIn = keyframes`
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+`;
+
+const rowIn = keyframes`
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 `;
 
 export const AccordionGroup = styled.div`
-  border: 1px solid var(--color-primary);
-  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
   overflow: hidden;
-  background: var(--color-white);
+  background: var(--surface);
+  transition: box-shadow 0.18s ease, border-color 0.18s ease;
+
+  &:hover {
+    box-shadow: var(--shadow-md);
+  }
 `;
 
 export const GroupHeader = styled.div`
@@ -22,17 +34,17 @@ export const GroupHeader = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 14px;
-  background: var(--color-white);
+  padding: 12px 14px;
+  background: var(--surface);
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition: background-color 0.15s ease;
 
   &:hover {
-    background: rgba(38, 49, 69, 0.04);
+    background: var(--surface-hover);
   }
 
   @media (max-width: 768px) {
-    padding: 12px;
+    padding: 10px 12px;
     gap: 10px;
   }
 `;
@@ -41,19 +53,15 @@ export const GroupHeaderText = styled.div`
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 3px;
   min-width: 0;
-
-  @media (max-width: 768px) {
-    gap: 4px;
-  }
 `;
 
 export const HeaderTitle = styled.div`
   font-family: var(--fontfamily);
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--color-primary);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -65,9 +73,9 @@ export const HeaderTitle = styled.div`
 
 export const HeaderSubtitle = styled.div`
   font-family: var(--fontfamily);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
-  color: rgba(38, 49, 69, 0.75);
+  color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -80,7 +88,7 @@ export const HeaderSubtitle = styled.div`
 export const GroupActions = styled.div`
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-shrink: 0;
 
   @media (max-width: 768px) {
@@ -89,64 +97,74 @@ export const GroupActions = styled.div`
 `;
 
 export const SquareButton = styled(DefaultButton)`
-  width: 40px;
-  min-width: 40px;
-  height: 40px;
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
   padding: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
+  font-size: 20px;
 
   @media (max-width: 768px) {
-    width: 36px;
-    min-width: 36px;
-    height: 36px;
-    font-size: 14px;
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
   }
 `;
 
 export const CountBox = styled.div`
-  width: 44px;
-  min-width: 44px;
-  height: 40px;
-  border: 1px solid var(--color-primary);
-  border-radius: 8px;
+  min-width: 40px;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-active);
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--fontfamily);
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
-  color: var(--color-primary);
+  color: var(--text-secondary);
 
   @media (max-width: 768px) {
-    width: 40px;
-    min-width: 40px;
-    height: 36px;
-    font-size: 14px;
+    min-width: 34px;
+    height: 34px;
+    font-size: 13px;
   }
 `;
 
-export const ChevronButton = styled.button`
-  width: 44px;
-  min-width: 44px;
-  height: 40px;
+export const ChevronButton = styled.button<{ $isOpen?: boolean }>`
+  width: 40px;
+  min-width: 40px;
+  height: 38px;
   border: none;
   background: transparent;
   cursor: pointer;
+  color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  transition: opacity 0.2s ease, background-color 0.2s ease;
+  border-radius: var(--radius-sm);
+  transition: background-color 0.15s ease, color 0.15s ease;
 
   &:hover {
-    opacity: 0.8;
-    background: rgba(38, 49, 69, 0.06);
+    background: var(--surface-hover);
+    color: var(--text);
+  }
+
+  span {
+    display: inline-flex;
+    transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1);
+    transform: rotate(${props => (props.$isOpen ? "180deg" : "0deg")});
+  }
+
+  svg path {
+    stroke: currentColor;
   }
 
   @media (max-width: 768px) {
-    width: 40px;
-    min-width: 40px;
-    height: 36px;
+    width: 36px;
+    min-width: 36px;
+    height: 34px;
 
     svg {
       width: 20px;
@@ -156,18 +174,33 @@ export const ChevronButton = styled.button`
 `;
 
 export const GroupBody = styled.div`
-  border-top: 1px solid var(--color-primary);
-  padding: 12px;
+  border-top: 1px solid var(--divider);
+  background: var(--surface-2);
+  padding: 10px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-height: 100px;
+  gap: 8px;
+  min-height: 88px;
+  animation: ${accordionIn} 0.22s ease;
+  transform-origin: top;
 
   @media (max-width: 768px) {
-    padding: 10px;
-    gap: 8px;
-    min-height: 80px;
+    padding: 8px;
+    gap: 6px;
+    min-height: 72px;
   }
+`;
+
+export const EmptyHint = styled.div`
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 68px;
+  font-family: var(--fontfamily);
+  font-size: 13px;
+  color: var(--text-tertiary);
+  text-align: center;
 `;
 
 export const LoaderContainer = styled.div`
@@ -176,45 +209,49 @@ export const LoaderContainer = styled.div`
   justify-content: center;
   width: 100%;
   height: 100%;
-  min-height: 100px;
+  min-height: 88px;
   padding: 20px 0;
 `;
 
 export const LoaderSpinner = styled.div`
   display: inline-block;
-  width: 40px;
-  height: 40px;
-  
+  width: 36px;
+  height: 36px;
+
   &:after {
     content: " ";
     display: block;
-    width: 32px;
-    height: 32px;
+    width: 28px;
+    height: 28px;
     margin: 4px;
     border-radius: 50%;
-    border: 3px solid var(--color-primary);
-    border-color: var(--color-primary) transparent var(--color-primary) transparent;
-    animation: ${spin} 1.2s linear infinite;
-  }
-
-  @media (max-width: 768px) {
-    width: 32px;
-    height: 32px;
-    
-    &:after {
-      width: 26px;
-      height: 26px;
-    }
+    border: 3px solid var(--accent);
+    border-color: var(--accent) transparent var(--accent) transparent;
+    animation: ${spin} 1.1s linear infinite;
   }
 `;
 
 export const AchievementRow = styled.div`
-  border: 1px solid var(--color-primary);
-  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
   padding: 12px;
   display: flex;
   align-items: center;
   gap: 12px;
+  animation: ${rowIn} 0.28s ease both;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    box-shadow: var(--shadow-sm);
+    border-color: var(--border-strong);
+  }
+
+  &:nth-child(2) { animation-delay: 0.03s; }
+  &:nth-child(3) { animation-delay: 0.06s; }
+  &:nth-child(4) { animation-delay: 0.09s; }
+  &:nth-child(5) { animation-delay: 0.12s; }
+  &:nth-child(n + 6) { animation-delay: 0.15s; }
 
   @media (max-width: 768px) {
     padding: 10px;
@@ -223,23 +260,23 @@ export const AchievementRow = styled.div`
 `;
 
 export const AchievementIndex = styled.div`
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--color-secondary);
-  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--rank-soft);
+  color: var(--rank-strong);
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--fontfamily);
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 700;
-  color: var(--color-primary);
   flex-shrink: 0;
 
   @media (max-width: 768px) {
-    width: 36px;
-    height: 36px;
-    font-size: 16px;
+    width: 34px;
+    height: 34px;
+    font-size: 14px;
   }
 `;
 
@@ -263,32 +300,24 @@ export const AchievementMain = styled.div`
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-
-  @media (max-width: 768px) {
-    gap: 4px;
-  }
+  gap: 3px;
 `;
 
 export const AchievementTitle = styled.div`
   font-family: var(--fontfamily);
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-
-  @media (max-width: 768px) {
-    font-size: 14px;
-  }
 `;
 
 export const AchievementSubtitle = styled.div`
   font-family: var(--fontfamily);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
-  color: rgba(38, 49, 69, 0.75);
+  color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -310,7 +339,7 @@ export const AchievementRight = styled.div`
     flex-wrap: nowrap;
     overflow-x: auto;
     padding-bottom: 4px;
-    
+
     -ms-overflow-style: none;
     scrollbar-width: none;
     &::-webkit-scrollbar {
@@ -320,24 +349,24 @@ export const AchievementRight = styled.div`
 `;
 
 export const PointsChip = styled.div`
-  border: 1px solid var(--color-secondary);
-  border-radius: 10px;
-  height: 32px;
-  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  height: 30px;
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-family: var(--fontfamily);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
-  color: var(--color-primary);
+  color: var(--rank-strong);
+  background: var(--rank-soft);
   white-space: nowrap;
   flex-shrink: 0;
 
   @media (max-width: 768px) {
-    height: 28px;
+    height: 26px;
     font-size: 12px;
-    padding: 0 8px;
+    padding: 0 10px;
   }
 `;
 
@@ -349,42 +378,41 @@ export const TagsContainer = styled.div`
 `;
 
 export const TagChip = styled.div`
-  border: 1px solid var(--color-secondary);
-  border-radius: 10px;
-  height: 32px;
-  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  height: 30px;
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-family: var(--fontfamily);
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--surface-active);
   white-space: nowrap;
   flex-shrink: 0;
 
   @media (max-width: 768px) {
-    height: 28px;
-    font-size: 12px;
-    padding: 0 8px;
+    height: 26px;
+    font-size: 11px;
+    padding: 0 10px;
   }
 `;
 
 export const IconActions = styled.div`
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 
   @media (max-width: 768px) {
     margin-left: auto;
-    flex-shrink: 0;
-    
+
     button {
-      width: 28px;
-      height: 28px;
-      min-width: 28px;
-      
+      width: 30px;
+      height: 30px;
+      min-width: 30px;
+
       svg {
         width: 16px;
         height: 16px;

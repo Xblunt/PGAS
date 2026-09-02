@@ -9,7 +9,7 @@ export type Props = {
 };
 
 const WinnerQuantityForm: React.FC<Props> = (props) => {
-    const [loading, setLoading] = useState<boolean>(false)
+    const [loading, setLoading] = useState<boolean>(true)
     const [quantity, setQuantity] = useState<number>(0)
     const raitingService = RaitingService.getInstance();
 

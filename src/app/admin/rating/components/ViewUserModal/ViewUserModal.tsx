@@ -10,6 +10,7 @@ import { SimpleAchievement } from "@/models/Achievement";
 import { transformToDropdownItems } from "@/utils/achievement";
 import { useStores } from "@/hooks/useStores";
 import { observer } from "mobx-react-lite";
+import EmptyState from "@/components/emptyState";
 
 export type Props = {
     uuid: string;
@@ -21,7 +22,7 @@ export type Props = {
 const ViewUserModal: React.FC<Props> = (props) => {
     const {achievementStore} = useStores();
     const achievemntService = AchievementService.getInstance();
-    const [loading, setLoading] = useState<boolean>(false)
+    const [loading, setLoading] = useState<boolean>(true)
     const [openUuids, setOpenUuids] = useState<Record<string, boolean>>({});
 
     useEffect(() => {
@@ -58,24 +59,33 @@ const ViewUserModal: React.FC<Props> = (props) => {
                 { text: "Закрыть", variant: ButtonVariant.OUTLINE, onClick: props.onClose  },
             ]}
         >
-            <AchievementsBlock>
-                {achievementStore.achievements.map((item, idx) => (
-                    <React.Fragment key={item.category_uuid}>
-                        <DropdownBlock
-                            title={item.category_name}
-                            uuid={item.category_uuid}
-                            isOpen={!!openUuids[item.category_uuid]}
-                            items={transformToDropdownItems(item.achievements)}
-                            onToggle={() => toggleHandler(item.category_uuid)}
-                            onView={(uuid) => props.onSelect(uuid)}
-                            readonly
-                        />
-                        {idx < achievementStore.achievements.length - 1 && <DividerSpace />}
-                    </React.Fragment>
-                ))}
-            </AchievementsBlock>
+            {achievementStore.achievements.length === 0 ? (
+                <EmptyState
+                    title="Достижений нет"
+                    text="Студент пока не добавил ни одного достижения."
+                />
+            ) : (
+                <>
+                    <AchievementsBlock>
+                        {achievementStore.achievements.map((item, idx) => (
+                            <React.Fragment key={item.category_uuid}>
+                                <DropdownBlock
+                                    title={item.category_name}
+                                    uuid={item.category_uuid}
+                                    isOpen={!!openUuids[item.category_uuid]}
+                                    items={transformToDropdownItems(item.achievements)}
+                                    onToggle={() => toggleHandler(item.category_uuid)}
+                                    onView={(uuid) => props.onSelect(uuid)}
+                                    readonly
+                                />
+                                {idx < achievementStore.achievements.length - 1 && <DividerSpace />}
+                            </React.Fragment>
+                        ))}
+                    </AchievementsBlock>
 
-            <Quantity>Итоговая сумма фактических баллов: {totalPoints}</Quantity>
+                    <Quantity>Итоговая сумма фактических баллов: {totalPoints}</Quantity>
+                </>
+            )}
 
         </Modal>
     );
