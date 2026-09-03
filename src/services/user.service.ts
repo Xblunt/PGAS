@@ -5,6 +5,7 @@ import { HttpClient } from "./axios/HttpClient";
 import { CreateAchievement, SimpleAchievement } from "@/models/Achievement";
 import { SubCategory } from "@/models/Category";
 import { Position } from "@/models/User";
+import { Api } from "@/models/types";
 import { toRFC3339BirthDate } from "@/utils/date";
 import CategoryService from "./category.service";
 
@@ -77,15 +78,16 @@ class UserService extends HttpClient {
       });
   }
 
-  async createAchievement(achievementData: CreateAchievement): Promise<any> {
+  /** Возвращает uuid созданного достижения (POST /achievement отдаёт его строкой в data). */
+  async createAchievement(achievementData: CreateAchievement): Promise<string> {
      const params = {
         ...achievementData,
         achievement_date: toRFC3339BirthDate(achievementData.achievement_date)
       }
-    return this.post('/achievement', params)
+    return this.post<Api<string>>('/achievement', params)
       .then((response) => {
         this.getAchievements();
-        return response;
+        return response.data || "";
       })
       .catch((error: Error) => {
         console.error('Error creating achievement:', error);
@@ -136,6 +138,38 @@ class UserService extends HttpClient {
       })
       .catch((error: Error) => {
         console.error(`Error deleting achievement ${achievementUuid}:`, error);
+        throw error;
+      });
+  }
+
+  /**
+   * Подать черновик на рассмотрение — до этого достижение видно только
+   * владельцу, не участвует в рейтинге и не попадает в очередь администратора.
+   */
+  async submitAchievement(achievementUuid: string): Promise<any> {
+    return this.put(`/achievement/submit/${achievementUuid}`)
+      .then((response) => {
+        this.getAchievements();
+        return response;
+      })
+      .catch((error: Error) => {
+        console.error(`Error submitting achievement ${achievementUuid}:`, error);
+        throw error;
+      });
+  }
+
+  /**
+   * Вернуть поданное достижение обратно в черновики — доступно, только пока
+   * его не рассмотрели (бек отклонит попытку иначе конфликтом).
+   */
+  async withdrawAchievement(achievementUuid: string): Promise<any> {
+    return this.put(`/achievement/withdraw/${achievementUuid}`)
+      .then((response) => {
+        this.getAchievements();
+        return response;
+      })
+      .catch((error: Error) => {
+        console.error(`Error withdrawing achievement ${achievementUuid}:`, error);
         throw error;
       });
   }

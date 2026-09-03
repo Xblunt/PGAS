@@ -70,6 +70,7 @@ const AuthGuard: React.FC<Props> = observer(({ children }) => {
         const allowedRootPaths = [
           "/admin/rating",
           "/admin/category",
+          "/admin/achievements",
           "/admin/users",
           "/admin/roles",
           "/admin/constants",

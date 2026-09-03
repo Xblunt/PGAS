@@ -13,6 +13,8 @@ import {
   NotificationStore,
   PermissionStore,
   UserAdminStore,
+  AchievementAdminStore,
+  RatingSnapshotStore,
 } from "@/stores";
 import {
   AUTH_STORE,
@@ -25,6 +27,8 @@ import {
   NOTIFICATION_STORE,
   PERMISSION_STORE,
   USER_ADMIN_STORE,
+  ACHIEVEMENT_ADMIN_STORE,
+  RATING_SNAPSHOT_STORE,
 } from "@/stores/identifiers";
 import Injector from "@/utils/injector";
 import AppBoot from "@/components/appBoot";
@@ -41,6 +45,8 @@ interface StoreContextValue {
   notificationStore: NotificationStore;
   permissionStore: PermissionStore;
   userAdminStore: UserAdminStore;
+  achievementAdminStore: AchievementAdminStore;
+  ratingSnapshotStore: RatingSnapshotStore;
 }
 
 export const StoreContext = createContext<StoreContextValue | undefined>(undefined);
@@ -70,6 +76,8 @@ const StoreProvider: FC<StoreProviderProps> = ({ children }) => {
     Injector.register(NOTIFICATION_STORE, rootStr.notificationStore);
     Injector.register(PERMISSION_STORE, rootStr.permissionStore);
     Injector.register(USER_ADMIN_STORE, rootStr.userAdminStore);
+    Injector.register(ACHIEVEMENT_ADMIN_STORE, rootStr.achievementAdminStore);
+    Injector.register(RATING_SNAPSHOT_STORE, rootStr.ratingSnapshotStore);
 
     setRootStore({
       rootStore: rootStr,
@@ -83,6 +91,8 @@ const StoreProvider: FC<StoreProviderProps> = ({ children }) => {
       notificationStore: rootStr.notificationStore,
       permissionStore: rootStr.permissionStore,
       userAdminStore: rootStr.userAdminStore,
+      achievementAdminStore: rootStr.achievementAdminStore,
+      ratingSnapshotStore: rootStr.ratingSnapshotStore,
     });
   }, []);
 

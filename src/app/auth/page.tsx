@@ -12,7 +12,7 @@ import {
 } from "./page.styles";
 import { User } from "@/models/User";
 import { SignIn } from "@/models/Auth";
-import { SingInForm, SingUpForm } from "./components";
+import { SingInForm, SingUpForm, ForgotPasswordForm } from "./components";
 import { useRouter } from "next/navigation";
 import { useStores } from "@/hooks/useStores";
 import { AuthService } from "@/services";
@@ -24,6 +24,7 @@ const AuthPage: React.FC = () => {
   const _authService = AuthService.getInstance();
 
   const [isSignUp, setIsSignUp] = useState<boolean>(false);
+  const [forgotPasswordOpen, setForgotPasswordOpen] = useState<boolean>(false);
 
   const [signInData, setSignInData] = useState<SignIn>({
     email: "",
@@ -96,6 +97,7 @@ const AuthPage: React.FC = () => {
                     onChange={handleSignInChange}
                     onSubmit={handleSignInSubmit}
                     onSwitchToSignUp={() => setIsSignUp(true)}
+                    onForgotPassword={() => setForgotPasswordOpen(true)}
                 />
               ) : (
                 <SingUpForm
@@ -109,6 +111,8 @@ const AuthPage: React.FC = () => {
             </FormSwap>
           </AuthCard>
         </AuthContainer>
+
+        {forgotPasswordOpen && <ForgotPasswordForm onClose={() => setForgotPasswordOpen(false)} />}
       </>
   );
 };

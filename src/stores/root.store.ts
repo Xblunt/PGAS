@@ -1,4 +1,5 @@
 import {
+  AchievementAdminStore,
   AchievementStore,
   AuthStore,
   CategoryStore,
@@ -7,6 +8,7 @@ import {
   PermissionStore,
   ProfileStore,
   RaitingStore,
+  RatingSnapshotStore,
   UserAdminStore,
   UserStore,
 } from "@/stores";
@@ -22,6 +24,8 @@ class RootStore {
   notificationStore: NotificationStore;
   permissionStore: PermissionStore;
   userAdminStore: UserAdminStore;
+  achievementAdminStore: AchievementAdminStore;
+  ratingSnapshotStore: RatingSnapshotStore;
 
   constructor() {
     this.userStore = new UserStore();
@@ -34,6 +38,8 @@ class RootStore {
     this.notificationStore = new NotificationStore();
     this.permissionStore = new PermissionStore();
     this.userAdminStore = new UserAdminStore();
+    this.achievementAdminStore = new AchievementAdminStore();
+    this.ratingSnapshotStore = new RatingSnapshotStore();
   }
 }
 

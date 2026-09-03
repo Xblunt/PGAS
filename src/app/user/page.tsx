@@ -43,6 +43,8 @@ const UserPage: React.FC = () => {
   const [editingUuid, setEditingUuid] = useState<string | undefined>(undefined);
   const [deletingUuid, setDeletingUuid] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [submittingUuid, setSubmittingUuid] = useState<string | null>(null);
+  const [withdrawingUuid, setWithdrawingUuid] = useState<string | null>(null);
 
   const [search, setSearch] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>(ANY);
@@ -88,6 +90,31 @@ const UserPage: React.FC = () => {
     } finally {
       setDeletingUuid(null);
       setPendingDelete(null);
+    }
+  };
+
+  const handleSubmit = async (uuid: string) => {
+    setSubmittingUuid(uuid);
+    try {
+      await userService.submitAchievement(uuid);
+      // Поданное достижение сразу входит в рейтинг — обновляем и место.
+      userService.getUserPosition().catch(() => {});
+    } catch {
+      // ошибка показана тостом в интерцепторе
+    } finally {
+      setSubmittingUuid(null);
+    }
+  };
+
+  const handleWithdraw = async (uuid: string) => {
+    setWithdrawingUuid(uuid);
+    try {
+      await userService.withdrawAchievement(uuid);
+      userService.getUserPosition().catch(() => {});
+    } catch {
+      // ошибка показана тостом в интерцепторе
+    } finally {
+      setWithdrawingUuid(null);
     }
   };
 
@@ -200,6 +227,10 @@ const UserPage: React.FC = () => {
                 onEdit={openAchievement}
                 onDelete={setPendingDelete}
                 deleting={deletingUuid === achievement.uuid}
+                onSubmit={handleSubmit}
+                submitting={submittingUuid === achievement.uuid}
+                onWithdraw={handleWithdraw}
+                withdrawing={withdrawingUuid === achievement.uuid}
               />
             ))}
           </AchievementList>

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { SignIn } from "@/models/Auth";
 import { DefaultInput } from "@/components/inputs";
-import { Form, SubmitButton, SwitchFormText, SwitchLink } from "../../page.styles";
+import { Form, SubmitButton, SwitchFormText, SwitchLink, ForgotPasswordRow } from "../../page.styles";
 import { ButtonVariant } from "@/models/types";
 import { FormLoader } from "@/components/loader/FormLoader";
 
@@ -13,6 +13,7 @@ interface LoginFormProps {
     onChange: (field: keyof SignIn, value: string, isValid?: boolean) => void;
     onSubmit: () => void;
     onSwitchToSignUp: () => void;
+    onForgotPassword: () => void;
 }
 
 const SingInForm: React.FC<LoginFormProps> = (props) => {
@@ -74,7 +75,11 @@ const SingInForm: React.FC<LoginFormProps> = (props) => {
                         isPassword
                     />
 
-                    <SubmitButton 
+                    <ForgotPasswordRow>
+                        <SwitchLink onClick={props.onForgotPassword}>Забыли пароль?</SwitchLink>
+                    </ForgotPasswordRow>
+
+                    <SubmitButton
                         variant={ButtonVariant.PRIMARY} 
                         onClick={props.onSubmit} 
                         fullWidth 

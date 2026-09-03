@@ -9,3 +9,5 @@ export { default as ConstantStore } from "./constant.store";
 export { default as NotificationStore } from "./notification.store";
 export { default as PermissionStore } from "./permission.store";
 export { default as UserAdminStore } from "./userAdmin.store";
+export { default as AchievementAdminStore } from "./achievementAdmin.store";
+export { default as RatingSnapshotStore } from "./ratingSnapshot.store";

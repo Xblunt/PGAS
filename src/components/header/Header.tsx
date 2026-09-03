@@ -152,7 +152,7 @@ const Header: React.FC = observer(() => {
   // и анимация ухода/входа не упиралась в загрузку маршрута
   useEffect(() => {
     const routes = root
-      ? ["/admin/category", "/admin/rating", "/admin/users", "/admin/roles", "/admin/constants", "/profile"]
+      ? ["/admin/category", "/admin/rating", "/admin/achievements", "/admin/users", "/admin/roles", "/admin/constants", "/profile"]
       : ["/user", "/profile"];
     routes.forEach((r) => router.prefetch(r));
   }, [root, router]);
@@ -198,6 +198,7 @@ const Header: React.FC = observer(() => {
   const tabs = [
     { label: "Категории", url: "/admin/category" },
     { label: "Рейтинг", url: "/admin/rating" },
+    { label: "На рассмотрении", url: "/admin/achievements" },
     { label: "Пользователи", url: "/admin/users" },
     { label: "Роли", url: "/admin/roles" },
     { label: "Константы", url: "/admin/constants" },

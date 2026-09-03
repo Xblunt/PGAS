@@ -160,6 +160,16 @@ export const SecurityRow = styled.div`
   }
 `;
 
+/** Обёртка для «Выйти из аккаунта» + «Выйти со всех устройств» — две кнопки
+ * рядом в одной строке «Сеанс», переносятся на мобильном, а не сжимаются. */
+export const SessionActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+`;
+
 /* используется в модалке редактирования */
 export const EditGrid = styled.div`
   display: grid;

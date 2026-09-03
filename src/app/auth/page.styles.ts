@@ -122,6 +122,26 @@ export const SwitchFormText = styled.p`
   margin-top: 18px;
 `;
 
+/** Поле кода подтверждения + кнопка запроса кода — используется в SignUpForm
+ * (регистрация) рядом с Email. */
+export const CodeRow = styled.div`
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+`;
+
+export const CodeField = styled.div`
+  flex: 1;
+  min-width: 0;
+`;
+
+/** Строка с "Забыли пароль?" под полем пароля на форме входа. */
+export const ForgotPasswordRow = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -8px;
+`;
+
 export const SwitchLink = styled.span`
   color: var(--accent);
   font-weight: 600;

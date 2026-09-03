@@ -62,6 +62,28 @@ class UserAdminService extends HttpClient {
       .finally(() => this._userAdminStore.setLoading(false));
   }
 
+  /**
+   * Только количество пользователей с заданным статусом (или всех, если
+   * статус не передан) — для сводки сбоку от рейтинга (StatsSidebar).
+   *
+   * Не пишет в userAdminStore: тот принадлежит вкладке «Пользователи» и её
+   * постраничному списку, а сводка дёргается с других страниц — запись сюда
+   * затёрла бы список у той вкладки при следующем открытии. limit=1 — сами
+   * записи не нужны, только pagination.total_records.
+   */
+  async getUserCount(status: UserStatusFilter | string = UserStatusFilter.ALL): Promise<number> {
+    const params: Record<string, string> = { limit: "1", offset: "0" };
+    if (status) params.status = String(status);
+    const search = new URLSearchParams(params).toString();
+
+    return this.get<ApiResponse<AdminUser[]>>(`/user/list?${search}`)
+      .then((response) => response.pagination?.total_records ?? 0)
+      .catch((error: Error) => {
+        console.error("Error fetching user count:", error);
+        throw error;
+      });
+  }
+
   async createUser(user: User): Promise<string> {
     const payload = {
       ...user,

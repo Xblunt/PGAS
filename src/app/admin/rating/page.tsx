@@ -9,17 +9,32 @@ import Pagination from "@/components/pagination";
 import EmptyState from "@/components/emptyState";
 import { BlockLoader } from "@/components/loader";
 import { FadeSwitch } from "@/components/transition";
-import { ViewAchievementForm, ViewUserModal, WinnerQuantityForm } from "./components";
+import { ViewAchievementForm, ViewUserModal, WinnerQuantityForm, StatsSidebar, SnapshotHistory } from "./components";
 import { ConfirmModal } from "@/components/confirm";
+import { DropdownInput, NumberInput } from "@/components/inputs";
 import { useToast } from "@/app/ToastProvider";
 import { useStores } from "@/hooks/useStores";
 import { RaitingService } from "@/services";
 import { User } from "@/models/User";
+import { Semester, SEMESTER_LABELS } from "@/models/RatingSnapshot";
 import { observer } from "mobx-react-lite";
 import { fullName as toFullName } from "@/utils/name";
-import { ListArea } from "./page.styles";
+import { ListArea, RatingLayout, RatingMain, TabsRow, TabButton, FinishSelectionFields } from "./page.styles";
 
 const fullName = (u: User) => toFullName(u) || u.name;
+
+const SEMESTER_OPTIONS = Object.values(Semester).map((value) => ({
+    value,
+    label: SEMESTER_LABELS[value],
+}));
+
+/** Текущий учебный год по умолчанию в форме завершения отбора. */
+const currentYear = () => new Date().getFullYear();
+
+/** Семестр по умолчанию — грубая эвристика по текущему месяцу (не претендует
+ * на точность учебного календаря, просто разумная отправная точка формы). */
+const currentSemester = (): Semester =>
+    new Date().getMonth() < 6 ? Semester.SPRING : Semester.AUTUMN;
 
 const AdminRatingPage: React.FC = () => {
     const { raitingStore } = useStores();
@@ -38,6 +53,14 @@ const AdminRatingPage: React.FC = () => {
     const [selectedAchievementUuid, setSelectedAchievementUuid] = useState<string | null>(null);
     const [finishSelectionOpen, setFinishSelectionOpen] = useState<boolean>(false);
     const [finishing, setFinishing] = useState<boolean>(false);
+    const [finishSemester, setFinishSemester] = useState<Semester>(currentSemester());
+    const [finishYear, setFinishYear] = useState<number>(currentYear());
+    const [activeTab, setActiveTab] = useState<"current" | "history">("current");
+    // Растёт при действиях, способных сдвинуть счётчики в сводке сбоку
+    // (верификация/снятие, завершение отбора) — StatsSidebar перечитывает
+    // счётчики по изменению этого ключа.
+    const [statsRefreshKey, setStatsRefreshKey] = useState<number>(0);
+    const bumpStats = () => setStatsRefreshKey((k) => k + 1);
 
     // при смене поиска/фильтров/лимита возвращаемся на первую страницу
     useEffect(() => {
@@ -60,6 +83,7 @@ const AdminRatingPage: React.FC = () => {
         actionPromise
             .then(() => {
                 getUsers(searchValue, showArchived, onlyVerified, limit, offset);
+                bumpStats();
             })
     };
 
@@ -80,7 +104,7 @@ const AdminRatingPage: React.FC = () => {
     const handleFinishSelection = async () => {
         setFinishing(true);
         try {
-            const result = await raitingService.finishSelection();
+            const result = await raitingService.finishSelection(finishSemester, finishYear);
             showToast(
                 `Отбор завершён: победителей ${result.winners_count}, ` +
                 `достижений отмечено ${result.achievements_marked}`,
@@ -111,7 +135,9 @@ const AdminRatingPage: React.FC = () => {
     const trulyEmpty = showEmpty && !hasActiveFilters;
     const showFilters = !trulyEmpty && (loaded || hasActiveFilters);
 
-    const toolbarButtons: ButtonAction[] = [
+    // Действия над текущим отбором — во вкладке «История отборов» бессмысленны
+    // (список пуст в другом смысле и «Отчёт» экспортировал бы не то).
+    const toolbarButtons: ButtonAction[] = activeTab !== "current" ? [] : [
         {
             text: "Задать число победителей",
             variant: ButtonVariant.OUTLINE,
@@ -120,7 +146,11 @@ const AdminRatingPage: React.FC = () => {
         {
             text: "Завершить отбор",
             variant: ButtonVariant.OUTLINE,
-            onClick: () => setFinishSelectionOpen(true),
+            onClick: () => {
+                setFinishSemester(currentSemester());
+                setFinishYear(currentYear());
+                setFinishSelectionOpen(true);
+            },
             disabled: isLoading || isEmpty,
         },
         ...(isLoading || isEmpty
@@ -178,58 +208,77 @@ const AdminRatingPage: React.FC = () => {
                 buttons={toolbarButtons}
             />
 
-            {showFilters && (
-                <Filters
-                    searchValue={searchValue}
-                    onSearchChange={handleSearchChange}
-                    searchPlaceholder="Поиск..."
-                    checkboxes={filterCheckboxes}
-                />
-            )}
+            <TabsRow>
+                <TabButton $active={activeTab === "current"} onClick={() => setActiveTab("current")}>
+                    Текущий рейтинг
+                </TabButton>
+                <TabButton $active={activeTab === "history"} onClick={() => setActiveTab("history")}>
+                    История отборов
+                </TabButton>
+            </TabsRow>
 
-            <FadeSwitch exitMs={460} id={isLoading ? "loading" : trulyEmpty ? "empty" : showEmpty ? "notfound" : "list"}>
-                {isLoading ? (
-                    <BlockLoader />
-                ) : trulyEmpty ? (
-                    <EmptyState
-                        title="Рейтинг пока пуст"
-                        text="Здесь появятся студенты, как только они подадут заявки на участие."
-                    />
-                ) : showEmpty ? (
-                    <EmptyState
-                        title="Ничего не найдено"
-                        text="Попробуйте изменить запрос или снять фильтры."
-                    />
-                ) : (
-                    <>
-                        <ListArea>
-                            {users.map((user, idx) => (
-                                <DefaultBlock
-                                    key={user.uuid}
-                                    number={(pagination?.offset || 0) + idx + 1}
-                                    primaryText={fullName(user)}
-                                    actions={getUsersButtons(!!user.valid, user.uuid || "")}
-                                    onClick={() => setActiveUser(user)}
-                                    tags={[
-                                        `${user.points_amount || 0}`,
-                                        ...(user.all_achievement_verified ? ["Все достижения проверены"] : [])
-                                    ]}
+            {activeTab === "history" ? (
+                <SnapshotHistory />
+            ) : (
+                <RatingLayout>
+                    <RatingMain>
+                        {showFilters && (
+                            <Filters
+                                searchValue={searchValue}
+                                onSearchChange={handleSearchChange}
+                                searchPlaceholder="Поиск..."
+                                checkboxes={filterCheckboxes}
+                            />
+                        )}
+
+                        <FadeSwitch exitMs={460} id={isLoading ? "loading" : trulyEmpty ? "empty" : showEmpty ? "notfound" : "list"}>
+                            {isLoading ? (
+                                <BlockLoader />
+                            ) : trulyEmpty ? (
+                                <EmptyState
+                                    title="Рейтинг пока пуст"
+                                    text="Здесь появятся студенты, как только они подадут заявки на участие."
                                 />
-                            ))}
-                        </ListArea>
+                            ) : showEmpty ? (
+                                <EmptyState
+                                    title="Ничего не найдено"
+                                    text="Попробуйте изменить запрос или снять фильтры."
+                                />
+                            ) : (
+                                <>
+                                    <ListArea>
+                                        {users.map((user, idx) => (
+                                            <DefaultBlock
+                                                key={user.uuid}
+                                                number={(pagination?.offset || 0) + idx + 1}
+                                                primaryText={fullName(user)}
+                                                actions={getUsersButtons(!!user.valid, user.uuid || "")}
+                                                onClick={() => setActiveUser(user)}
+                                                tags={[
+                                                    `${user.points_amount || 0}`,
+                                                    ...(user.all_achievement_verified ? ["Все достижения проверены"] : [])
+                                                ]}
+                                            />
+                                        ))}
+                                    </ListArea>
 
-                        <Pagination
-                            totalItems={pagination?.total_records || 0}
-                            limit={pagination?.limit || 20}
-                            offset={pagination?.offset || 0}
-                            onChange={handlePageChange}
-                            onLimitChange={(limit: number) => stLimit(limit)}
-                            visiblePages={5}
-                            showInfo={true}
-                        />
-                    </>
-                )}
-            </FadeSwitch>
+                                    <Pagination
+                                        totalItems={pagination?.total_records || 0}
+                                        limit={pagination?.limit || 20}
+                                        offset={pagination?.offset || 0}
+                                        onChange={handlePageChange}
+                                        onLimitChange={(limit: number) => stLimit(limit)}
+                                        visiblePages={5}
+                                        showInfo={true}
+                                    />
+                                </>
+                            )}
+                        </FadeSwitch>
+                    </RatingMain>
+
+                    <StatsSidebar refreshKey={statsRefreshKey} />
+                </RatingLayout>
+            )}
 
             {activeUser && <ViewUserModal onClose={handleCloseViewUserAchievement} onSelect={(uuid) => setSelectedAchievementUuid(uuid)} name={fullName(activeUser)} uuid={activeUser.uuid || ""} />}
             {viewQuantityModal && <WinnerQuantityForm onClose={handleCloseWinnerQuantityModal} />}
@@ -248,7 +297,25 @@ const AdminRatingPage: React.FC = () => {
                     disabled={finishing}
                     onConfirm={handleFinishSelection}
                     onClose={() => setFinishSelectionOpen(false)}
-                />
+                >
+                    <FinishSelectionFields>
+                        <DropdownInput
+                            label="Семестр"
+                            options={SEMESTER_OPTIONS}
+                            value={finishSemester}
+                            onChange={(value) => setFinishSemester(value as Semester)}
+                            fullWidth
+                        />
+                        <NumberInput
+                            label="Учебный год"
+                            value={finishYear}
+                            onChange={setFinishYear}
+                            min={2000}
+                            max={2200}
+                            fullWidth
+                        />
+                    </FinishSelectionFields>
+                </ConfirmModal>
             )}
             {selectedAchievementUuid && activeUser && <ViewAchievementForm  userUuid={activeUser.uuid} achievementUuid={selectedAchievementUuid} onClose={() => setSelectedAchievementUuid(null)}/>}
         </div>

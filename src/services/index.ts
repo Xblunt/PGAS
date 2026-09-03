@@ -8,3 +8,4 @@ export { default as ConstantService } from "./constant.service";
 export { default as NotificationService } from "./notification.service";
 export { default as PermissionService } from "./permission.service";
 export { default as UserAdminService } from "./userAdmin.service";
+export { default as AchievementAdminService } from "./achievementAdmin.service";

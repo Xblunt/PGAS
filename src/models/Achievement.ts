@@ -23,6 +23,13 @@ export type SimpleAchievement = {
     decay_period?: number;
     is_used?: boolean;
     used_coefficient?: number;
+
+    // submitted_at пусто -> достижение ещё черновик: видно только владельцу,
+    // не участвует в рейтинге и не попадает в очередь администратора, пока он
+    // явно не подаст его (PUT /achievement/submit/:uuid). is_draft — тот же
+    // факт булевым флагом, чтобы не парсить пустую строку на фронте.
+    submitted_at?: string;
+    is_draft: boolean;
 };
 
 export interface AchievementSubCategoriesValue {
@@ -71,6 +78,11 @@ export interface UpdateAndViewAchievement {
     decay_period?: number;
     is_used?: boolean;
     used_coefficient?: number;
+
+    // См. SimpleAchievement.submitted_at/is_draft — то же самое, здесь для
+    // формы просмотра/редактирования одного достижения.
+    submitted_at?: string;
+    is_draft?: boolean;
 };
 
 export interface UserAchievement {
@@ -89,4 +101,37 @@ export enum AchievementStatus {
   APPROVED = "Подтвержденный",
   DECLINED = "Отклонен",
   USED = "Использован",
+}
+
+/**
+ * Строка очереди администратора (`GET /achievement/admin_list`). Черновиков
+ * тут не бывает — запрос их и так не возвращает (see CLAUDE.md backend,
+ * "Achievement draft/submission model").
+ */
+export interface AdminAchievement {
+  uuid: string;
+  comment: string;
+  attachment_link: string;
+  achievement_date: string;
+  created_at: string;
+  submitted_at: string;
+  user_uuid: string;
+  user_full_name: string;
+  gradebook_number: string;
+  status: string;
+  category_name: string;
+  point_amount: number;
+}
+
+/**
+ * Значения фильтра `?status=` очереди администратора — internal_value статуса
+ * достижения, не отображаемая строка (см. AchievementStatus выше).
+ */
+export enum AchievementStatusFilter {
+  ALL = "",
+  UNAPPROVED = "unapproved",
+  APPROVED = "approved",
+  DECLINED = "declined",
+  USED = "used",
+  REMOVED = "removed",
 }

@@ -8,7 +8,8 @@ import { ButtonVariant } from "@/models/types";
 import { useRouter } from "next/navigation";
 import { useStores } from "@/hooks/useStores";
 import { observer } from "mobx-react-lite";
-import { ProfileService } from "@/services";
+import { ProfileService, AuthService } from "@/services";
+import { useToast } from "@/app/ToastProvider";
 import { ChangePasswordForm } from "../auth/components";
 import { EditProfileForm } from "./components";
 import { initials as toInitials, fullName } from "@/utils/name";
@@ -24,6 +25,7 @@ import {
   FieldLabel,
   FieldValue,
   SecurityRow,
+  SessionActions,
 } from "./page.styles";
 
 const dash = "—";
@@ -41,14 +43,33 @@ const Field: React.FC<{ label: string; value?: string }> = ({ label, value }) =>
 const ProfilePage: React.FC = () => {
   const { profileStore, authStore } = useStores();
   const profileService = ProfileService.getInstance();
+  const authService = AuthService.getInstance();
   const router = useRouter();
+  const { showToast } = useToast();
 
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isPasswordOpen, setIsPasswordOpen] = useState(false);
+  const [loggingOutEverywhere, setLoggingOutEverywhere] = useState(false);
 
   const handleLogout = () => {
     authStore.logout();
     router.replace("/auth");
+  };
+
+  // "Выйти со всех устройств": сначала пробуем отозвать сессии на бэке, но
+  // текущее устройство разлогиниваем в любом случае (см. AuthService.
+  // logoutAllDevices) — иначе неудачный запрос оставил бы пользователя в
+  // подвешенном состоянии, будто кнопка ничего не сделала.
+  const handleLogoutAllDevices = async () => {
+    setLoggingOutEverywhere(true);
+    try {
+      await authService.logoutAllDevices();
+      showToast("Выполнен выход со всех устройств", "success");
+    } catch {
+      // локальный выход всё равно произойдёт (см. .finally в logoutAllDevices)
+    } finally {
+      router.replace("/auth");
+    }
   };
 
   useEffect(() => {
@@ -127,9 +148,18 @@ const ProfilePage: React.FC = () => {
               <FieldLabel>Сеанс</FieldLabel>
               <FieldValue>Завершить работу в системе</FieldValue>
             </div>
-            <DefaultButton variant={ButtonVariant.TEXT} onClick={handleLogout}>
-              Выйти из аккаунта
-            </DefaultButton>
+            <SessionActions>
+              <DefaultButton variant={ButtonVariant.TEXT} onClick={handleLogout}>
+                Выйти из аккаунта
+              </DefaultButton>
+              <DefaultButton
+                variant={ButtonVariant.OUTLINE}
+                onClick={handleLogoutAllDevices}
+                disabled={loggingOutEverywhere}
+              >
+                Выйти со всех устройств
+              </DefaultButton>
+            </SessionActions>
           </SecurityRow>
         </InfoSection>
 

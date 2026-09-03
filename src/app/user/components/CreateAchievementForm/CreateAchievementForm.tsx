@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { DefaultInput, DropdownInput, TextareaInput } from "@/components/inputs";
+import Checkbox from "@/components/checkbox";
 import { ButtonVariant } from "@/models/types";
 import Modal from "@/components/modal";
 import {
@@ -12,6 +13,7 @@ import {
 import { AchievementService, CategoryService, UserService } from "@/services";
 import { Category, SubCategory } from "@/models/Category";
 import { AchievementPointsInfo, DeclineReason } from "@/components/achievementPoints";
+import { DraftNote } from "../../page.styles";
 
 export interface CreateAchievementFormProps {
   onClose: () => void;
@@ -28,6 +30,11 @@ export interface CreateAchievementFormProps {
  *
  * Достижение в статусах «Подтвержденный» и «Использован» бек править не даёт
  * (service/achievement.go), поэтому форма для них открывается только на чтение.
+ *
+ * Создание всегда заводит достижение как черновик; «Подать на рассмотрение
+ * сразу» лишь дополнительно дёргает /achievement/submit сразу после /achievement
+ * — саму подачу и её отзыв обычно делают отдельной кнопкой в списке
+ * (AchievementCard), эта форма только для удобства «одним действием».
  */
 const CreateAchievementForm: React.FC<CreateAchievementFormProps> = (props) => {
   const achievementService = AchievementService.getInstance();
@@ -55,6 +62,11 @@ const CreateAchievementForm: React.FC<CreateAchievementFormProps> = (props) => {
   const [status, setStatus] = useState<string>("");
   const [selectedValues, setSelectedValues] = useState<Record<string, string>>({});
   const [selectedPoints, setSelectedPoints] = useState<Record<string, number>>({});
+  // Подать сразу после создания — включено по умолчанию, чтобы для тех, кому
+  // разделение «загрузить» / «подать» не нужно, поведение осталось прежним:
+  // одно действие вместо двух. Кто хочет сперва собрать несколько достижений
+  // и подать их разом под конкретный отбор — снимает галочку.
+  const [submitNow, setSubmitNow] = useState<boolean>(true);
 
   // Редактировать можно только то, что ещё не зачтено: бек вернёт 409 на
   // попытку изменить подтверждённое или использованное достижение.
@@ -240,7 +252,10 @@ const CreateAchievementForm: React.FC<CreateAchievementFormProps> = (props) => {
     setSaving(true);
     try {
       if (isCreating) {
-        await userService.createAchievement(payload);
+        const newUuid = await userService.createAchievement(payload);
+        if (submitNow && newUuid) {
+          await userService.submitAchievement(newUuid);
+        }
       } else {
         await userService.updateAchievement(props.achievementUuid as string, payload);
       }
@@ -375,6 +390,14 @@ const CreateAchievementForm: React.FC<CreateAchievementFormProps> = (props) => {
           <DefaultInput label="Статус" value={status} onChange={() => {}} fullWidth disabled />
         )}
 
+        {!isCreating && achievementData?.is_draft && (
+          <DraftNote>
+            Черновик — не подано на рассмотрение, не участвует в рейтинге и не
+            видно администратору. Подать его можно кнопкой «Подать на
+            рассмотрение» в списке достижений.
+          </DraftNote>
+        )}
+
         <TextareaInput
           label="Комментарий"
           value={comment}
@@ -388,6 +411,14 @@ const CreateAchievementForm: React.FC<CreateAchievementFormProps> = (props) => {
           placeholder="Кратко опишите достижение"
           disabled={readOnly}
         />
+
+        {isCreating && (
+          <Checkbox
+            label="Подать на рассмотрение сразу после сохранения"
+            checked={submitNow}
+            onChange={setSubmitNow}
+          />
+        )}
       </div>
     </Modal>
   );

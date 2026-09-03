@@ -219,6 +219,21 @@ export const InlineReason = styled.div`
   }
 `;
 
+/**
+ * Пояснение про черновик — в карточке и в форме редактирования. Нейтральный
+ * тон (не danger/warning): это не проблема, а просто ожидаемое состояние до
+ * явной подачи.
+ */
+export const DraftNote = styled.div`
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border-left: 3px solid var(--border-strong);
+  padding: 9px 11px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+`;
+
 /* --- Блок «сколько не хватает до прохождения» ---------------------------- */
 
 export const ProgressCard = styled.div<{ $passing?: boolean }>`
@@ -272,6 +287,14 @@ export const FiltersRow = styled.div`
   align-items: flex-end;
   gap: 12px;
   flex-wrap: wrap;
+  /* Тот же приём, что у Filters.styles.ts::FiltersContainer: прямой ребёнок
+     .page получает riseIn-анимацию (opacity/transform) и становится
+     собственным контекстом наложения, а AchievementList ниже — тоже; без
+     явного z-index список красится поверх открытого дропдауна статуса,
+     несмотря на z-index:1000 у DropdownList (он действует только внутри
+     контекста самого FiltersRow). z-index работает без position, т.к. .page
+     — flex-контейнер, а FiltersRow — его flex-элемент. */
+  z-index: 2;
 
   & > * {
     flex: 1 1 220px;

@@ -3,9 +3,12 @@
 import React, { useState, useEffect } from "react";
 import { User } from "@/models/User";
 import { DefaultInput } from "@/components/inputs";
-import { Form, SubmitButton, SwitchFormText, SwitchLink } from "../../page.styles";
-import { ButtonVariant } from "@/models/types";
+import { DefaultButton } from "@/components/buttons";
+import { Form, SubmitButton, SwitchFormText, SwitchLink, CodeRow, CodeField } from "../../page.styles";
+import { ButtonVariant, ButtonSize, ButtonType } from "@/models/types";
 import { FormLoader } from "@/components/loader/FormLoader";
+import { AuthService } from "@/services";
+import { useToast } from "@/app/ToastProvider";
 
 interface SignUpFormProps {
     data: User;
@@ -16,6 +19,8 @@ interface SignUpFormProps {
 }
 
 const SignUpForm: React.FC<SignUpFormProps> = (props) => {
+    const authService = AuthService.getInstance();
+    const { showToast } = useToast();
     const [isFormValid, setIsFormValid] = useState<boolean>(false);
     const [validFields, setValidFields] = useState({
         email: true,
@@ -23,6 +28,8 @@ const SignUpForm: React.FC<SignUpFormProps> = (props) => {
         date: true,
         password: true
     });
+    const [codeSending, setCodeSending] = useState<boolean>(false);
+    const [codeSent, setCodeSent] = useState<boolean>(false);
 
     useEffect(() => {
         const allFilled = Boolean(
@@ -54,6 +61,27 @@ const SignUpForm: React.FC<SignUpFormProps> = (props) => {
         }
         if (field === 'password' && isValid !== undefined) {
             setValidFields(prev => ({ ...prev, password: isValid }));
+        }
+        if (field === 'email') {
+            // Почта поменялась — прошлый код (если запрашивали) больше не
+            // относится к тому, что реально будет отправлено на сервер.
+            setCodeSent(false);
+        }
+    };
+
+    const handleRequestCode = async () => {
+        const email = props.data.email?.trim();
+        if (!email || !validFields.email) return;
+
+        setCodeSending(true);
+        try {
+            await authService.requestSignUpCode(email);
+            showToast("Код отправлен на почту", "success");
+            setCodeSent(true);
+        } catch {
+            // ошибка показана тостом в интерцепторе
+        } finally {
+            setCodeSending(false);
         }
     };
 
@@ -120,6 +148,28 @@ const SignUpForm: React.FC<SignUpFormProps> = (props) => {
                         fullWidth
                         required
                     />
+
+                    <CodeRow>
+                        <CodeField>
+                            <DefaultInput
+                                label="Код из письма"
+                                value={props.data.code || ""}
+                                onChange={(value) => props.onChange("code", value)}
+                                placeholder="000000"
+                                maxLength={6}
+                                fullWidth
+                            />
+                        </CodeField>
+                        <DefaultButton
+                            type={ButtonType.BUTTON}
+                            variant={ButtonVariant.OUTLINE}
+                            size={ButtonSize.MEDIUM}
+                            onClick={handleRequestCode}
+                            disabled={!props.data.email?.trim() || !validFields.email || codeSending}
+                        >
+                            {codeSending ? "Отправка…" : codeSent ? "Отправить ещё раз" : "Получить код"}
+                        </DefaultButton>
+                    </CodeRow>
 
                     <DefaultInput
                         label="Номер телефона"

@@ -28,4 +28,7 @@ export interface FinishSelectionResult {
   winners_count: number;
   users_affected: number;
   achievements_marked: number;
+  // Пусто, если сам отбор состоялся, но сохранить снимок в историю не
+  // получилось (см. CLAUDE.md бэка) — баллы уже пересчитаны в любом случае.
+  snapshot_uuid?: string;
 }

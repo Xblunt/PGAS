@@ -9,6 +9,12 @@ export interface User {
   phone_number: string;
   valid?: boolean;
   password?: string;
+  /**
+   * Код подтверждения почты из POST /auth/signup/email-code — только для
+   * тела запроса на регистрацию. Обязателен на бэке, только если там
+   * настроен SMTP; иначе поле просто игнорируется.
+   */
+  code?: string;
   all_achievement_verified?: boolean;
   points_amount?: number;
   achievement_amount?: number;

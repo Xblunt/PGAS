@@ -21,6 +21,9 @@ export interface ConfirmModalProps {
   cancelText?: string;
   disabled?: boolean;
   loading?: boolean;
+  /** Доп. поля под сообщением/предупреждением — например, выбор периода
+   * перед необратимым действием (см. FinishSelectionForm). */
+  children?: React.ReactNode;
 }
 
 /** Универсальное подтверждение необратимого действия. */
@@ -49,6 +52,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = (props) => {
       <ModalContent>
         <MessageText>{props.message || "Вы уверены, что хотите продолжить?"}</MessageText>
         {props.warning && <WarningText>{props.warning}</WarningText>}
+        {props.children}
       </ModalContent>
     </Modal>
   );
